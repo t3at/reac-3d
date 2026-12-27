@@ -1,0 +1,4838 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#090f24" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="سباق 3D" />
+  <title>سباق السيارات 3D — النسخة الأوفلاين النهائية</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #87ceeb;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    input[type="color"] {
+      appearance: none;
+      -webkit-appearance: none;
+      overflow: hidden;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch,
+    input[type="color"]::-moz-color-swatch {
+      border: none;
+      border-radius: 6px;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 99px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 99px;
+    }
+
+    /* أزرار التحكم باللمس (تظهر على الموبايل والتابلت وتختفي تلقائياً عند توصيل الذراع) */
+    .controls {
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 20px;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      pointer-events: none;
+      direction: ltr;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .controls button {
+      width: 69px;
+      height: 64px;
+      border-radius: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      background: rgba(0, 0, 0, 0.56);
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .controls button:active {
+      transform: scale(0.93);
+      background: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.72);
+    }
+
+    #btn-fwd {
+      border-color: rgba(129, 199, 132, 0.65);
+      background: rgba(27, 94, 32, 0.55);
+    }
+
+    #btn-fwd:active {
+      background: rgba(76, 175, 80, 0.78);
+    }
+
+    #btn-bwd {
+      border-color: rgba(239, 154, 154, 0.65);
+      background: rgba(183, 28, 28, 0.52);
+    }
+
+    #btn-bwd:active {
+      background: rgba(244, 67, 54, 0.78);
+    }
+
+    #btn-boost {
+      bottom: calc(98px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    @media (max-width: 768px), (hover: none) and (pointer: coarse) {
+      .controls {
+        display: flex;
+      }
+    }
+
+    /* إزاحة دواسات اليمين يسار الخريطة المصغّرة على التابلت في الوضع الأفقي */
+    @media (min-width: 769px) and (hover: none) and (pointer: coarse) {
+      .pedal-group {
+        margin-right: 184px;
+      }
+
+      #btn-boost {
+        right: 204px !important;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .controls {
+        padding: 14px 12px calc(20px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .control-group {
+        gap: 8px;
+      }
+
+      .controls button {
+        width: 60px;
+        height: 58px;
+        font-size: 21px;
+        border-radius: 14px;
+      }
+
+      #btn-boost {
+        right: 12px !important;
+        min-width: 128px !important;
+        min-height: 48px !important;
+        font-size: 15px !important;
+        padding: 10px 14px !important;
+      }
+
+      #rank-badge {
+        padding: 4px 12px !important;
+        top: 10px !important;
+      }
+
+      #rank-badge > span:first-child {
+        font-size: 28px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="controls" aria-label="أزرار التحكم بالسيارة">
+    <div class="control-group steer-group">
+      <button id="btn-left" type="button" aria-label="الالتفاف يساراً">◀</button>
+      <button id="btn-right" type="button" aria-label="الالتفاف يميناً">▶</button>
+    </div>
+
+    <div class="control-group pedal-group">
+      <button id="btn-bwd" type="button" aria-label="فرملة ورجوع للخلف">▼</button>
+      <button id="btn-fwd" type="button" aria-label="تسارع للأمام">▲</button>
+    </div>
+  </div>
+
+  <!-- يتم تخزين مكتبة Three.js تلقائياً عبر sw.js للعمل بدون إنترنت -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      if (typeof THREE === "undefined") {
+        document.body.innerHTML =
+          '<div style="color:#fff;background:#090f24;height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:system-ui;direction:rtl;font-size:18px;">تعذّر تحميل مكتبة Three.js.<br>افتح اللعبة مرة واحدة بالإنترنت ليحفظها التطبيق تلقائياً، أو احفظ ملف three.min.js داخل نفس المجلد.</div>';
+        return;
+      }
+
+      // ============================================================
+      // 1. الحلبات المتعرجة، فئات السيارات، ومستويات الصعوبة
+      // ============================================================
+      const RACE_TOTAL_LAPS = 3;
+
+      const TRACKS = {
+        classic: {
+          id: "classic",
+          label: "الدائرية",
+          halfW: 8.0,
+          radiusFn: () => 44
+        },
+        winding: {
+          id: "winding",
+          label: "منعطفات الجبل",
+          halfW: 7.4,
+          radiusFn: th => 46 + 10.5 * Math.sin(3 * th) + 3.5 * Math.cos(6 * th)
+        },
+        serpent: {
+          id: "serpent",
+          label: "تحدي الثعبان",
+          halfW: 6.8,
+          radiusFn: th => 47 + 12.5 * Math.sin(4 * th) - 4.5 * Math.sin(2 * th)
+        }
+      };
+
+      let currentTrack = TRACKS[localStorage.getItem("offlineCarTrack")] || TRACKS.winding;
+      let TRACK_GATES = [];
+      let BOOST_PADS = [];
+      let TRACK_RAMPS = [];
+
+      function getTrackFrame(theta, track = currentTrack) {
+        const eps = 0.002;
+        const r = track.radiusFn(theta);
+        const dr = (track.radiusFn(theta + eps) - track.radiusFn(theta - eps)) / (2 * eps);
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+        const fx = -(dr * cos - r * sin);
+        const fz = -(dr * sin + r * cos);
+        const len = Math.hypot(fx, fz) || 1;
+        const tx = fx / len;
+        const tz = fz / len;
+        return {
+          r,
+          x: r * cos,
+          z: r * sin,
+          tx,
+          tz,
+          nx: -tz,
+          nz: tx,
+          angle: Math.atan2(-tx, -tz)
+        };
+      }
+
+      function buildTrackLayout(track) {
+        currentTrack = track;
+        TRACK_GATES = [0, -Math.PI / 2, Math.PI, Math.PI / 2].map((th, id) => {
+          const f = getTrackFrame(th, track);
+          return {
+            id,
+            x: f.x,
+            z: f.z,
+            tx: f.tx,
+            tz: f.tz,
+            nx: f.nx,
+            nz: f.nz,
+            rotY: f.angle,
+            isStartFinish: id === 0
+          };
+        });
+
+        BOOST_PADS = [-Math.PI / 4, -3 * Math.PI / 4, 3 * Math.PI / 4, Math.PI / 4].map((th, id) => {
+          const f = getTrackFrame(th, track);
+          return { id, x: f.x, z: f.z, rotY: f.angle };
+        });
+
+        TRACK_RAMPS = [-3 * Math.PI / 8, -7 * Math.PI / 8, 5 * Math.PI / 8].map((th, id) => {
+          const f = getTrackFrame(th, track);
+          return {
+            id,
+            x: f.x,
+            z: f.z,
+            rx: f.nx,
+            rz: f.nz,
+            tx: f.tx,
+            tz: f.tz,
+            rotY: f.angle,
+            halfW: 3.0,
+            entryDist: 3.8,
+            crestFwd: 2.6,
+            exitFwd: 3.8,
+            height: 1.45
+          };
+        });
+      }
+      buildTrackLayout(currentTrack);
+
+      function getGridSlot(index) {
+        const row = Math.floor(index / 2);
+        const col = index % 2;
+        const arcAngle = 0.16 + row * 0.14 + (col === 1 ? 0.04 : 0);
+        const f = getTrackFrame(arcAngle);
+        const offset = col === 0 ? -2.6 : 2.6;
+        return {
+          x: f.x + f.nx * offset,
+          z: f.z + f.nz * offset,
+          angle: f.angle
+        };
+      }
+
+      const CAMERA_MODES = [
+        {
+          id: "standard",
+          label: "متابعة قياسية",
+          icon: "🎥",
+          pos: { y: 5.5, z: 11 },
+          boostPos: { y: 5.1, z: 12.6 },
+          lookOffset: { y: 1.4, z: 0 },
+          fov: 60,
+          boostFov: 77,
+          lerp: 0.12
+        },
+        {
+          id: "close",
+          label: "قريبة",
+          icon: "🏎️",
+          pos: { y: 2.75, z: 5.5 },
+          boostPos: { y: 2.5, z: 6.3 },
+          lookOffset: { y: 1.15, z: -6 },
+          fov: 68,
+          boostFov: 84,
+          lerp: 0.22
+        },
+        {
+          id: "top",
+          label: "علوية",
+          icon: "🛰️",
+          pos: { y: 27, z: 7.5 },
+          boostPos: { y: 30, z: 8.5 },
+          lookOffset: { y: 0.5, z: -2.5 },
+          fov: 55,
+          boostFov: 64,
+          lerp: 0.14
+        }
+      ];
+
+      const DIFFICULTIES = {
+        easy: { label: "سهل", speedScale: 0.78, nitroChance: 0.015 },
+        medium: { label: "متوسط", speedScale: 0.89, nitroChance: 0.04 },
+        hard: { label: "صعب", speedScale: 0.99, nitroChance: 0.085 }
+      };
+
+      const CAR_TYPES = {
+        racer: {
+          id: "racer",
+          label: "سيارة سباق",
+          icon: "🏎️",
+          desc: "أعلى سرعة قصوى ونيترو قوي للمسارات المستقيمة",
+          maxSpeed: 1.04,
+          boostMaxSpeed: 1.62,
+          padMaxSpeed: 1.78,
+          acceleration: 0.062,
+          boostAccel: 0.13,
+          turnSpeed: 0.056,
+          driftThreshold: 0.62,
+          nitroDrain: 2.3,
+          nitroRegen: 0.68,
+          driftNitroBonus: 0.08,
+          mass: 1.0,
+          stats: { speed: 96, accel: 82, drift: 65, tough: 55 }
+        },
+        drift: {
+          id: "drift",
+          label: "سيارة درفت",
+          icon: "💨",
+          desc: "التفاف حاد للمنعطفات المتعرجة وشحن نيترو أسرع أثناء الدرفت",
+          maxSpeed: 0.95,
+          boostMaxSpeed: 1.5,
+          padMaxSpeed: 1.66,
+          acceleration: 0.065,
+          boostAccel: 0.118,
+          turnSpeed: 0.07,
+          driftThreshold: 0.42,
+          nitroDrain: 1.95,
+          nitroRegen: 1.0,
+          driftNitroBonus: 0.42,
+          mass: 0.95,
+          stats: { speed: 80, accel: 86, drift: 98, tough: 60 }
+        },
+        suv: {
+          id: "suv",
+          label: "دفع رباعي 4×4",
+          icon: "🚙",
+          desc: "عزم انطلاق قوي وصلابة عالية تدفع السيارات عند التصادم",
+          maxSpeed: 0.88,
+          boostMaxSpeed: 1.4,
+          padMaxSpeed: 1.58,
+          acceleration: 0.074,
+          boostAccel: 0.11,
+          turnSpeed: 0.054,
+          driftThreshold: 0.58,
+          nitroDrain: 2.1,
+          nitroRegen: 0.78,
+          driftNitroBonus: 0.1,
+          mass: 1.65,
+          stats: { speed: 70, accel: 95, drift: 62, tough: 98 }
+        }
+      };
+
+      const AI_PROFILES = [
+        { id: "ai_1", name: "فهد", color: "#e53935", carType: "racer", laneOffset: -2.5, skillOffset: 0.03 },
+        { id: "ai_2", name: "صقر", color: "#ffb300", carType: "drift", laneOffset: 0.2, skillOffset: 0.0 },
+        { id: "ai_3", name: "عاصفة", color: "#00c853", carType: "suv", laneOffset: 2.5, skillOffset: -0.025 }
+      ];
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      // ============================================================
+      // 2. محرك الصوت الديناميكي (Web Audio API — أوفلاين بالكامل)
+      // ============================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.engineOsc1 = null;
+          this.engineOsc2 = null;
+          this.engineLfo = null;
+          this.engineLfoGain = null;
+          this.engineFilter = null;
+          this.engineGain = null;
+
+          this.nitroNoise = null;
+          this.nitroFilter = null;
+          this.nitroOsc = null;
+          this.nitroOscGain = null;
+          this.nitroGain = null;
+
+          this.driftNoise = null;
+          this.driftFilter1 = null;
+          this.driftFilter2 = null;
+          this.driftGain = null;
+
+          this.noiseBuffer = null;
+          this.muted = localStorage.getItem("offlineCarMuted") === "true";
+          this.lastCollisionSoundTime = 0;
+        }
+
+        unlock() {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+
+          try {
+            if (!this.ctx) {
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = this.muted ? 0 : 0.72;
+              this.masterGain.connect(this.ctx.destination);
+
+              this.noiseBuffer = this.createNoiseBuffer();
+              this.setupEngineNodes();
+              this.setupNitroNodes();
+              this.setupDriftNodes();
+            }
+            if (this.ctx.state === "suspended") this.ctx.resume();
+          } catch {
+            // تجاهل قيود التشغيل التلقائي قبل التفاعل
+          }
+        }
+
+        isReady() {
+          return Boolean(this.ctx && this.ctx.state === "running" && !this.muted);
+        }
+
+        setPaused(paused) {
+          if (!this.ctx || !this.masterGain) return;
+          this.masterGain.gain.setTargetAtTime(paused || this.muted ? 0 : 0.72, this.ctx.currentTime, 0.04);
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          localStorage.setItem("offlineCarMuted", String(this.muted));
+          this.unlock();
+          if (this.ctx && this.masterGain) {
+            this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.03);
+          }
+          return this.muted;
+        }
+
+        createNoiseBuffer() {
+          const rate = this.ctx.sampleRate;
+          const len = Math.floor(rate * 1.5);
+          const buffer = this.ctx.createBuffer(1, len, rate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          return buffer;
+        }
+
+        setupEngineNodes() {
+          this.engineFilter = this.ctx.createBiquadFilter();
+          this.engineFilter.type = "lowpass";
+          this.engineFilter.frequency.value = 185;
+          this.engineFilter.Q.value = 2.6;
+
+          this.engineGain = this.ctx.createGain();
+          this.engineGain.gain.value = 0.04;
+
+          this.engineOsc1 = this.ctx.createOscillator();
+          this.engineOsc1.type = "sawtooth";
+          this.engineOsc1.frequency.value = 54;
+
+          this.engineOsc2 = this.ctx.createOscillator();
+          this.engineOsc2.type = "triangle";
+          this.engineOsc2.frequency.value = 27;
+
+          this.engineLfo = this.ctx.createOscillator();
+          this.engineLfo.type = "sine";
+          this.engineLfo.frequency.value = 14;
+
+          this.engineLfoGain = this.ctx.createGain();
+          this.engineLfoGain.gain.value = 1.8;
+
+          this.engineLfo.connect(this.engineLfoGain);
+          this.engineLfoGain.connect(this.engineOsc1.frequency);
+
+          this.engineOsc1.connect(this.engineFilter);
+          this.engineOsc2.connect(this.engineFilter);
+          this.engineFilter.connect(this.engineGain);
+          this.engineGain.connect(this.masterGain);
+
+          this.engineOsc1.start();
+          this.engineOsc2.start();
+          this.engineLfo.start();
+        }
+
+        setupNitroNodes() {
+          this.nitroGain = this.ctx.createGain();
+          this.nitroGain.gain.value = 0.0001;
+
+          this.nitroFilter = this.ctx.createBiquadFilter();
+          this.nitroFilter.type = "bandpass";
+          this.nitroFilter.frequency.value = 950;
+          this.nitroFilter.Q.value = 0.85;
+
+          this.nitroNoise = this.ctx.createBufferSource();
+          this.nitroNoise.buffer = this.noiseBuffer;
+          this.nitroNoise.loop = true;
+
+          this.nitroOsc = this.ctx.createOscillator();
+          this.nitroOsc.type = "sawtooth";
+          this.nitroOsc.frequency.value = 180;
+
+          this.nitroOscGain = this.ctx.createGain();
+          this.nitroOscGain.gain.value = 0.14;
+
+          this.nitroNoise.connect(this.nitroFilter);
+          this.nitroFilter.connect(this.nitroGain);
+          this.nitroOsc.connect(this.nitroOscGain);
+          this.nitroOscGain.connect(this.nitroGain);
+          this.nitroGain.connect(this.masterGain);
+
+          this.nitroNoise.start();
+          this.nitroOsc.start();
+        }
+
+        setupDriftNodes() {
+          this.driftGain = this.ctx.createGain();
+          this.driftGain.gain.value = 0.0001;
+
+          this.driftFilter1 = this.ctx.createBiquadFilter();
+          this.driftFilter1.type = "bandpass";
+          this.driftFilter1.frequency.value = 1050;
+          this.driftFilter1.Q.value = 7.5;
+
+          this.driftFilter2 = this.ctx.createBiquadFilter();
+          this.driftFilter2.type = "bandpass";
+          this.driftFilter2.frequency.value = 1950;
+          this.driftFilter2.Q.value = 9.0;
+
+          const harmonicGain = this.ctx.createGain();
+          harmonicGain.gain.value = 0.45;
+
+          this.driftNoise = this.ctx.createBufferSource();
+          this.driftNoise.buffer = this.noiseBuffer;
+          this.driftNoise.loop = true;
+
+          this.driftNoise.connect(this.driftFilter1);
+          this.driftFilter1.connect(this.driftGain);
+
+          this.driftNoise.connect(this.driftFilter2);
+          this.driftFilter2.connect(harmonicGain);
+          harmonicGain.connect(this.driftGain);
+
+          this.driftGain.connect(this.masterGain);
+          this.driftNoise.start();
+        }
+
+        playTone(freq, startOffset, duration, type = "sine", peakGain = 0.22) {
+          if (!this.isReady()) return;
+          const now = this.ctx.currentTime + startOffset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(peakGain, now + 0.014);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playNitroIgnite() {
+          if (!this.isReady()) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.24);
+        }
+
+        playBoostPad() {
+          if (!this.isReady()) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(980, now + 0.28);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.22, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.36);
+
+          this.playTone(659.25, 0.02, 0.14, "sine", 0.2);
+          this.playTone(987.77, 0.09, 0.24, "triangle", 0.22);
+        }
+
+        playRampJump(intensity = 0.7) {
+          if (!this.isReady()) return;
+          const now = this.ctx.currentTime;
+          const level = Math.max(0.25, Math.min(1, intensity));
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(160, now);
+          osc.frequency.exponentialRampToValueAtTime(520 + level * 180, now + 0.22);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18 * level, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        }
+
+        playCarLanding(intensity = 0.6) {
+          if (!this.isReady()) return;
+          const now = this.ctx.currentTime;
+          const level = Math.max(0.2, Math.min(1, intensity));
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(115, now);
+          osc.frequency.exponentialRampToValueAtTime(36, now + 0.14);
+          gain.gain.setValueAtTime(0.32 * level, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+
+        playCollision(intensity = 0.65) {
+          if (!this.isReady()) return;
+          const nowMs = performance.now();
+          if (nowMs - this.lastCollisionSoundTime < 140) return;
+          this.lastCollisionSoundTime = nowMs;
+
+          const level = Math.max(0.15, Math.min(1, intensity));
+          const now = this.ctx.currentTime;
+
+          const thud = this.ctx.createOscillator();
+          const thudGain = this.ctx.createGain();
+          thud.type = "triangle";
+          thud.frequency.setValueAtTime(145 + level * 45, now);
+          thud.frequency.exponentialRampToValueAtTime(32, now + 0.19);
+          thudGain.gain.setValueAtTime(0.46 * level, now);
+          thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          thud.connect(thudGain);
+          thudGain.connect(this.masterGain);
+          thud.start(now);
+          thud.stop(now + 0.24);
+
+          if (this.noiseBuffer) {
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(620 + level * 520, now);
+            filter.Q.value = 1.5;
+            const nGain = this.ctx.createGain();
+            nGain.gain.setValueAtTime(0.32 * level, now);
+            nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(this.masterGain);
+            noise.start(now);
+            noise.stop(now + 0.18);
+          }
+        }
+
+        updateEngine(speedRatio, isThrottle, isCountdown, isReverse, isBoosting) {
+          if (!this.ctx || !this.engineOsc1 || this.ctx.state !== "running") return;
+          const now = this.ctx.currentTime;
+          const countdownRev = isCountdown && isThrottle ? 0.42 : 0;
+
+          let rpmFactor = speedRatio;
+          if (!isReverse && !isCountdown && speedRatio > 0.04) {
+            const scaled = speedRatio * 3.2;
+            const gearIdx = Math.min(3, Math.floor(scaled));
+            rpmFactor = Math.min(1, 0.25 + (scaled - gearIdx) * 0.65 + gearIdx * 0.08);
+          }
+
+          const load = Math.min(1.35, rpmFactor + countdownRev + (isBoosting ? 0.35 : 0));
+          const baseFreq = 50 + load * 138 + (isThrottle ? 14 : 0) + (isReverse ? 18 : 0);
+          const cutoff = 180 + load * 1050 + (isThrottle ? 220 : 0);
+          const volume = this.muted
+            ? 0
+            : 0.038 + Math.min(1, load) * 0.08 + (isThrottle || isBoosting ? 0.025 : 0);
+
+          this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.055);
+          this.engineOsc2.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.055);
+          this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.065);
+          this.engineLfo.frequency.setTargetAtTime(12 + load * 26, now, 0.08);
+          this.engineGain.gain.setTargetAtTime(volume, now, 0.055);
+        }
+
+        updateNitro(isBoosting) {
+          if (!this.ctx || !this.nitroGain || this.ctx.state !== "running") return;
+          const now = this.ctx.currentTime;
+          this.nitroGain.gain.setTargetAtTime(
+            isBoosting && !this.muted ? 0.24 : 0.0001,
+            now,
+            isBoosting ? 0.05 : 0.09
+          );
+          this.nitroFilter.frequency.setTargetAtTime(isBoosting ? 1550 : 650, now, 0.08);
+          this.nitroOsc.frequency.setTargetAtTime(isBoosting ? 245 : 130, now, 0.08);
+        }
+
+        updateDrift(intensity, speedRatio) {
+          if (!this.ctx || !this.driftGain || this.ctx.state !== "running") return;
+          const now = this.ctx.currentTime;
+          const c = Math.max(0, Math.min(1, intensity));
+          const active = c > 0.05 && !this.muted;
+          const shift = speedRatio * 260 + c * 140;
+          this.driftGain.gain.setTargetAtTime(active ? 0.04 + c * 0.16 : 0.0001, now, active ? 0.04 : 0.09);
+          this.driftFilter1.frequency.setTargetAtTime(980 + shift, now, 0.06);
+          this.driftFilter2.frequency.setTargetAtTime(1820 + shift * 1.25, now, 0.06);
+        }
+
+        playCheckpoint(step) {
+          const notes = [523.25, 587.33, 659.25];
+          const base = notes[Math.max(0, Math.min(2, step - 1))];
+          this.playTone(base, 0, 0.13, "triangle", 0.22);
+          this.playTone(base * 1.335, 0.08, 0.22, "sine", 0.24);
+        }
+
+        playLapComplete(isNewBest) {
+          const notes = isNewBest
+            ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
+            : [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, idx) => {
+            this.playTone(f, idx * 0.085, idx === notes.length - 1 ? 0.42 : 0.16, "triangle", 0.24);
+          });
+        }
+
+        playCountdownTick(isGo) {
+          if (isGo) {
+            this.playTone(880, 0, 0.42, "triangle", 0.28);
+            this.playTone(1318.51, 0.02, 0.38, "sine", 0.16);
+          } else {
+            this.playTone(440, 0, 0.18, "sine", 0.24);
+          }
+        }
+
+        playRaceFinish(isWinner) {
+          const seq = isWinner
+            ? [
+                [523.25, 0, 0.16],
+                [659.25, 0.11, 0.16],
+                [783.99, 0.22, 0.16],
+                [1046.5, 0.34, 0.28],
+                [783.99, 0.56, 0.14],
+                [1046.5, 0.68, 0.65]
+              ]
+            : [
+                [392.0, 0, 0.16],
+                [523.25, 0.13, 0.16],
+                [659.25, 0.26, 0.18],
+                [783.99, 0.42, 0.45]
+              ];
+          seq.forEach(([f, off, d]) => this.playTone(f, off, d, "triangle", isWinner ? 0.28 : 0.22));
+          if (isWinner) this.playTone(1318.51, 0.68, 0.65, "sine", 0.18);
+        }
+      }
+
+      // ============================================================
+      // 3. نموذج السيارة (للاعب وللمنافسين الذكيين مع الفئات الثلاث)
+      // ============================================================
+      class Car {
+        constructor({
+          id,
+          name,
+          color,
+          carType = "racer",
+          isAI = false,
+          laneOffset = 0,
+          skillOffset = 0,
+          slotIndex = 0
+        }) {
+          this.id = id;
+          this.name = name;
+          this.color = color;
+          this.carType = CAR_TYPES[carType] ? carType : "racer";
+          this.isAI = isAI;
+          this.laneOffset = laneOffset;
+          this.skillOffset = skillOffset;
+          this.aiPhase = Math.random() * Math.PI * 2;
+          this.aiBoostTicks = 0;
+
+          this.controls = { fwd: false, bwd: false, left: false, right: false, boost: false, steer: 0 };
+          this.reset(getGridSlot(slotIndex));
+        }
+
+        getSpecs() {
+          return CAR_TYPES[this.carType] || CAR_TYPES.racer;
+        }
+
+        reset(slot) {
+          this.x = slot.x;
+          this.z = slot.z;
+          this.y = 0;
+          this.vy = 0;
+          this.pitch = 0;
+          this.airborne = false;
+          this.onRampId = null;
+          this.pendingLaunchVy = 0;
+          this.angle = slot.angle;
+          this.speed = 0;
+          this.knockX = 0;
+          this.knockZ = 0;
+
+          this.nitro = 100;
+          this.boosting = false;
+          this.driftIntensity = 0;
+          this.padBoostTicks = 0;
+          this.padCooldowns = {};
+          this.aiBoostTicks = 0;
+
+          this.raceStarted = false;
+          this.laps = 0;
+          this.nextCheckpoint = 0;
+          this.lapStartTime = 0;
+          this.lastLapTime = null;
+          this.bestLapTime = null;
+          this.finished = false;
+          this.finishTime = null;
+        }
+
+        getPassedCheckpoints() {
+          if (!this.raceStarted) return 0;
+          return this.nextCheckpoint === 0 ? 3 : this.nextCheckpoint - 1;
+        }
+
+        // ذكاء اصطناعي يتبع المنعطفات المتعرجة ويخفف السرعة في المنحنيات الحادة
+        computeAIControls(game) {
+          const diffCfg = DIFFICULTIES[game.difficulty] || DIFFICULTIES.medium;
+          const theta = Math.atan2(this.z, this.x);
+          const targetTheta = theta - 0.18;
+          const f = getTrackFrame(targetTheta);
+
+          let offset = this.laneOffset + Math.sin(game.simTime * 0.0007 + this.aiPhase) * 1.1;
+          for (const pad of BOOST_PADS) {
+            if (Math.hypot(pad.x - this.x, pad.z - this.z) < 15) {
+              offset = 0;
+              break;
+            }
+          }
+          const maxOff = Math.max(1.2, currentTrack.halfW - 2.2);
+          offset = Math.max(-maxOff, Math.min(maxOff, offset));
+
+          const tx = f.x + f.nx * offset;
+          const tz = f.z + f.nz * offset;
+          let angleDiff = Math.atan2(-(tx - this.x), -(tz - this.z)) - this.angle;
+          while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+          while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+          const sharpTurn = Math.abs(angleDiff) > 0.42;
+          if (this.aiBoostTicks > 0) {
+            this.aiBoostTicks -= 1;
+          } else if (this.nitro > 60 && !sharpTurn && Math.random() < diffCfg.nitroChance) {
+            this.aiBoostTicks = 12 + Math.floor(Math.random() * 12);
+          }
+
+          this.controls.fwd = !sharpTurn || Math.abs(this.speed) < 0.55;
+          this.controls.bwd = sharpTurn && this.speed > 0.78;
+          this.controls.left = false;
+          this.controls.right = false;
+          this.controls.steer = Math.max(-1, Math.min(1, -angleDiff * 2.4));
+          this.controls.boost = this.aiBoostTicks > 0 && !sharpTurn;
+        }
+
+        resolveBarrierCollision(game, emitEffects = true) {
+          const theta = Math.atan2(this.z, this.x);
+          const r = Math.hypot(this.x, this.z);
+          const f = getTrackFrame(theta);
+          const safeHalf = currentTrack.halfW - 1.3;
+          const minR = f.r - safeHalf;
+          const maxR = f.r + safeHalf;
+          if (r >= minR && r <= maxR) return;
+
+          const hitInner = r < minR;
+          const clampedR = hitInner ? minR : maxR;
+          const rx = r > 0.0001 ? this.x / r : 1;
+          const rz = r > 0.0001 ? this.z / r : 0;
+          this.x = rx * clampedR;
+          this.z = rz * clampedR;
+
+          const nx = hitInner ? f.nx : -f.nx;
+          const nz = hitInner ? f.nz : -f.nz;
+          const vx = -Math.sin(this.angle) * this.speed + this.knockX;
+          const vz = -Math.cos(this.angle) * this.speed + this.knockZ;
+          const vDotN = vx * nx + vz * nz;
+
+          if (vDotN < -0.02) {
+            const mass = this.getSpecs().mass;
+            const bounce = Math.max(0.12, Math.min(0.52, -vDotN * (0.76 / Math.sqrt(mass))));
+            this.knockX += nx * bounce;
+            this.knockZ += nz * bounce;
+            this.speed *= mass > 1.2 ? 0.85 : 0.76;
+
+            if (emitEffects && -vDotN > 0.08) {
+              game.onBarrierCollision(this, bounce);
+            }
+          }
+        }
+
+        updateVerticalPhysics(game) {
+          const gravity = 0.08;
+          let activeRamp = null;
+          let surfaceY = 0;
+          let onFrontSlope = false;
+          let fwdSpeedAlongRamp = 0;
+
+          for (const ramp of TRACK_RAMPS) {
+            const dx = this.x - ramp.x;
+            const dz = this.z - ramp.z;
+            const localX = dx * ramp.rx + dz * ramp.rz;
+            const localFwd = dx * ramp.tx + dz * ramp.tz;
+
+            if (
+              Math.abs(localX) <= ramp.halfW &&
+              localFwd >= -ramp.entryDist &&
+              localFwd <= ramp.exitFwd
+            ) {
+              activeRamp = ramp;
+              if (localFwd <= ramp.crestFwd) {
+                const u = (localFwd + ramp.entryDist) / (ramp.entryDist + ramp.crestFwd);
+                surfaceY = u * ramp.height;
+                onFrontSlope = true;
+              } else {
+                const d = (ramp.exitFwd - localFwd) / (ramp.exitFwd - ramp.crestFwd);
+                surfaceY = Math.max(0, d * ramp.height);
+              }
+              const vx = -Math.sin(this.angle) * this.speed;
+              const vz = -Math.cos(this.angle) * this.speed;
+              fwdSpeedAlongRamp = vx * ramp.tx + vz * ramp.tz;
+              break;
+            }
+          }
+
+          if (activeRamp && onFrontSlope && this.y <= surfaceY + 0.25 && this.vy <= 0.1) {
+            this.y = surfaceY;
+            this.vy = 0;
+            this.airborne = false;
+            this.pitch = 0.22;
+            this.onRampId = activeRamp.id;
+            this.pendingLaunchVy =
+              fwdSpeedAlongRamp > 0.28 ? Math.min(0.72, fwdSpeedAlongRamp * 0.42 + 0.1) : 0;
+            return;
+          }
+
+          if (this.onRampId !== null) {
+            const launchVy = this.y >= 0.85 ? this.pendingLaunchVy : 0;
+            this.onRampId = null;
+            this.pendingLaunchVy = 0;
+
+            if (launchVy > 0) {
+              this.vy = launchVy;
+              this.airborne = true;
+              game.onRampJump(this, Math.min(1, launchVy / 0.72));
+            } else if (this.y > surfaceY) {
+              this.airborne = true;
+            }
+          }
+
+          if (this.airborne || this.y > surfaceY) {
+            this.airborne = true;
+            this.y += this.vy;
+            this.vy -= gravity;
+            this.pitch = Math.max(-0.26, Math.min(0.32, this.vy * 0.45));
+
+            if (this.y <= surfaceY) {
+              const impact = Math.min(1, Math.abs(this.vy) * 1.15);
+              this.y = surfaceY;
+              this.vy = 0;
+              this.pitch = 0;
+              this.airborne = false;
+              if (impact > 0.26) game.onCarLand(this, impact);
+            }
+          } else {
+            this.y = surfaceY;
+            this.vy = 0;
+            this.pitch = 0;
+            this.airborne = false;
+          }
+        }
+
+        checkBoostPads(game) {
+          if (this.y > 0.85) return;
+          const now = game.simTime;
+          const triggerSq = 4.3 * 4.3;
+
+          for (const pad of BOOST_PADS) {
+            const dx = this.x - pad.x;
+            const dz = this.z - pad.z;
+            if (dx * dx + dz * dz > triggerSq) continue;
+
+            const readyAt = this.padCooldowns[pad.id] || 0;
+            if (now < readyAt) continue;
+
+            this.padCooldowns[pad.id] = now + 1500;
+            this.nitro = Math.min(100, this.nitro + 35);
+            this.speed = Math.max(this.speed + 0.45, 1.38);
+            this.padBoostTicks = 16;
+
+            game.onBoostPadHit(this, pad.id);
+            break;
+          }
+        }
+
+        checkTrackGates(game) {
+          const gate = TRACK_GATES[this.nextCheckpoint];
+          const dx = this.x - gate.x;
+          const dz = this.z - gate.z;
+          const lateral = Math.abs(dx * gate.nx + dz * gate.nz);
+          const forward = Math.abs(dx * gate.tx + dz * gate.tz);
+          if (lateral > currentTrack.halfW + 1.5 || forward > 3.8) return;
+
+          if (this.nextCheckpoint === 0) {
+            const now = game.simTime;
+            if (!this.raceStarted) {
+              this.raceStarted = true;
+              this.lapStartTime = now;
+            } else {
+              const lapTime = now - this.lapStartTime;
+              this.laps += 1;
+              this.lastLapTime = lapTime;
+              if (this.bestLapTime === null || lapTime < this.bestLapTime) {
+                this.bestLapTime = lapTime;
+              }
+              this.lapStartTime = now;
+
+              if (!this.isAI) game.recordPersonalBestLap(lapTime);
+
+              if (game.raceState === "racing" && !this.finished && this.laps >= RACE_TOTAL_LAPS) {
+                this.finished = true;
+                this.finishTime = now - game.raceStartTime;
+                game.finishRace(this);
+              }
+            }
+            this.nextCheckpoint = 1;
+          } else {
+            this.nextCheckpoint = (this.nextCheckpoint + 1) % TRACK_GATES.length;
+          }
+        }
+
+        step(game) {
+          if (this.isAI) this.computeAIControls(game);
+
+          const specs = this.getSpecs();
+          const diffCfg = DIFFICULTIES[game.difficulty] || DIFFICULTIES.medium;
+          const speedMult = this.isAI ? Math.max(0.68, diffCfg.speedScale + this.skillOffset) : 1;
+
+          const acceleration = specs.acceleration * speedMult;
+          const boostAccel = specs.boostAccel * speedMult;
+          const reverseAccel = 0.045;
+          const maxSpeed = specs.maxSpeed * speedMult;
+          const boostMaxSpeed = specs.boostMaxSpeed * speedMult;
+          const padMaxSpeed = specs.padMaxSpeed * speedMult;
+          const maxReverse = -0.45;
+          const friction = 0.94;
+          const turnSpeed = specs.turnSpeed;
+
+          const wantsBoost = this.controls.boost && !this.controls.bwd;
+          const canKeep = this.boosting && this.nitro > 0;
+          const canStart = !this.boosting && this.nitro >= 12;
+
+          if (wantsBoost && (canKeep || canStart)) {
+            this.boosting = true;
+            this.nitro = Math.max(0, this.nitro - specs.nitroDrain);
+            if (this.nitro === 0) this.boosting = false;
+          } else {
+            this.boosting = false;
+            const driftBonus = this.driftIntensity > 0.2 ? specs.driftNitroBonus * this.driftIntensity : 0;
+            this.nitro = Math.min(100, this.nitro + specs.nitroRegen + driftBonus);
+          }
+
+          if (this.airborne) {
+            if (this.padBoostTicks > 0) this.padBoostTicks -= 1;
+            this.speed *= 0.985;
+          } else {
+            if (this.padBoostTicks > 0) {
+              this.padBoostTicks -= 1;
+              this.speed += 0.13 * speedMult;
+            } else if (this.boosting) {
+              this.speed += boostAccel;
+            } else {
+              if (this.controls.fwd && this.speed < maxSpeed) this.speed += acceleration;
+              if (this.controls.bwd) this.speed -= reverseAccel;
+            }
+            this.speed *= friction;
+          }
+
+          if (this.padBoostTicks > 0 && this.speed > padMaxSpeed) this.speed = padMaxSpeed;
+          else if (this.boosting && this.speed > boostMaxSpeed) this.speed = boostMaxSpeed;
+          if (this.speed < maxReverse) this.speed = maxReverse;
+          if (Math.abs(this.speed) < 0.002) this.speed = 0;
+
+          let steerInput = 0;
+          if (Math.abs(this.speed) > 0.01) {
+            const dir = this.speed >= 0 ? 1 : -1;
+            const effectiveTurn = this.airborne
+              ? turnSpeed * 0.35
+              : this.boosting
+                ? turnSpeed * 0.85
+                : turnSpeed;
+
+            if (this.controls.left) steerInput -= 1;
+            if (this.controls.right) steerInput += 1;
+            if (steerInput === 0 && typeof this.controls.steer === "number") {
+              steerInput = Math.max(-1, Math.min(1, this.controls.steer));
+            }
+            if (steerInput !== 0) {
+              this.angle -= steerInput * effectiveTurn * dir;
+            }
+          }
+
+          const absSpeed = Math.abs(this.speed);
+          const absSteer = Math.abs(steerInput);
+          const minSteerForDrift = this.carType === "drift" ? 0.25 : 0.35;
+          if (!this.airborne && this.y < 0.08 && absSpeed > specs.driftThreshold && absSteer > minSteerForDrift) {
+            this.driftIntensity = Math.min(1, ((absSpeed - specs.driftThreshold + 0.06) / 0.52) * absSteer);
+          } else {
+            this.driftIntensity = 0;
+          }
+
+          this.x += -Math.sin(this.angle) * this.speed + this.knockX;
+          this.z += -Math.cos(this.angle) * this.speed + this.knockZ;
+
+          this.knockX *= 0.8;
+          this.knockZ *= 0.8;
+          if (Math.abs(this.knockX) < 0.002) this.knockX = 0;
+          if (Math.abs(this.knockZ) < 0.002) this.knockZ = 0;
+
+          const limit = 135;
+          this.x = Math.max(-limit, Math.min(limit, this.x));
+          this.z = Math.max(-limit, Math.min(limit, this.z));
+
+          this.resolveBarrierCollision(game, true);
+          this.updateVerticalPhysics(game);
+          this.checkBoostPads(game);
+          this.checkTrackGates(game);
+        }
+      }
+
+      // ============================================================
+      // 4. محرك اللعبة الأوفلاين الرئيسي
+      // ============================================================
+      class OfflineRacingGame {
+        constructor() {
+          this.simTime = 0;
+          this.simAccumulator = 0;
+          this.lastFrameTime = performance.now();
+          this.trainAngle = 0;
+          this.trainRadius = 80;
+
+          this.raceState = "free";
+          this.raceStartTime = 0;
+          this.countdownEndTime = 0;
+          this.goDisplayUntil = 0;
+          this.isPaused = false;
+          this.garageVisible = false;
+          this.resultsVisible = false;
+          this.deferredInstallPrompt = null;
+
+          const savedDiff = localStorage.getItem("offlineCarDifficulty");
+          this.difficulty = DIFFICULTIES[savedDiff] ? savedDiff : "medium";
+          this.bestRecords = this.loadBestRecords();
+          this.justSetTrackRecord = false;
+          this.currentPlayerRank = 0;
+          this.totalWins = parseInt(localStorage.getItem("offlineCarWins") || "0", 10) || 0;
+
+          const savedCam = parseInt(localStorage.getItem("offlineCarCameraMode"), 10);
+          this.cameraModeIndex =
+            Number.isInteger(savedCam) && savedCam >= 0 && savedCam < CAMERA_MODES.length ? savedCam : 0;
+          this.isNight = localStorage.getItem("offlineCarNightMode") === "true";
+
+          const savedName = (localStorage.getItem("offlineCarName") || "أنت").trim().slice(0, 16) || "أنت";
+          const savedColor = (localStorage.getItem("offlineCarColor") || "#2196f3").trim();
+          const playerColor = /^#[0-9a-fA-F]{6}$/.test(savedColor) ? savedColor.toLowerCase() : "#2196f3";
+          const savedType = localStorage.getItem("offlineCarType");
+          const playerType = CAR_TYPES[savedType] ? savedType : "racer";
+
+          this.playerCar = new Car({
+            id: "player",
+            name: savedName,
+            color: playerColor,
+            carType: playerType,
+            isAI: false,
+            slotIndex: 0
+          });
+
+          this.cars = [this.playerCar];
+          AI_PROFILES.forEach((p, idx) => {
+            this.cars.push(new Car({ ...p, isAI: true, slotIndex: idx + 1 }));
+          });
+
+          this.carMeshes = new Map();
+          this.clouds = [];
+          this.trainCars = [];
+          this.gateVisuals = [];
+          this.boostPadVisuals = [];
+          this.streetLampNightEffects = [];
+          this.streetLights = [];
+          this.smokePool = [];
+          this.lastSmokeSpawnTime = new Map();
+          this.skidPool = [];
+          this.skidCursor = 0;
+          this.lastSkidWheelPos = new Map();
+          this.sparkPool = [];
+          this.sparkCursor = 0;
+          this.sparkLookTarget = new THREE.Vector3();
+
+          this.currentLookAt = null;
+          this.trackedState = null;
+          this.lastCountdownText = "";
+          this.lastLeaderboardSignature = "";
+          this.leaderboardCollapsed = false;
+          this.minimapCollapsed = false;
+          this.minimapSize = 156;
+          this.toastTimer = null;
+          this.wasBoosting = false;
+
+          this.keyTouchInput = { fwd: false, bwd: false, left: false, right: false, boost: false };
+          this.gamepadInput = { fwd: false, bwd: false, left: false, right: false, boost: false, steer: 0 };
+          this.activeGamepadIndex = null;
+          this.gamepadPrevCameraBtn = false;
+          this.gamepadPrevStartBtn = false;
+          this.gamepadSwapped = localStorage.getItem("offlineCarGamepadSwapped") === "true";
+          this.hasConnectedGamepad = false;
+          this.touchControlsInitialized = false;
+
+          this.sound = new SoundEngine();
+
+          this.initThree();
+          this.buildSharedTextures();
+          this.buildEnvironment();
+          this.trackGroup = new THREE.Group();
+          this.scene.add(this.trackGroup);
+          this.buildCurrentTrack();
+          this.buildTrain();
+          this.initSmokeSystem();
+          this.initSkidMarkSystem();
+          this.initSparkSystem();
+          this.buildHUD();
+          this.buildMinimap();
+          this.buildMobileBoostButton();
+          this.buildPauseOverlay();
+          this.buildGarageModal();
+          this.buildResultsModal();
+          this.setupControls();
+          this.setupGamepad();
+          this.setupInstallPrompt();
+
+          this.applyDayNight();
+          this.updateCameraButtonUI();
+          this.updateGamepadMapUI();
+          this.updateDifficultyUI();
+          this.updateTrackUI();
+          this.updateGarageButtonUI();
+
+          this.syncCarMeshes(true);
+          this.updateLeaderboard();
+
+          const unlockAudio = () => this.sound.unlock();
+          window.addEventListener("pointerdown", unlockAudio, { passive: true });
+          window.addEventListener("touchstart", unlockAudio, { passive: true });
+          window.addEventListener("keydown", unlockAudio);
+          window.addEventListener("resize", () => this.handleResize());
+
+          this.showToast(`🏁 حلبة "${currentTrack.label}" جاهزة — اضغط بدء السباق!`, "#00e676");
+
+          const loop = () => {
+            this.update();
+            requestAnimationFrame(loop);
+          };
+          loop();
+        }
+
+        // ============================================================
+        // إدارة التثبيت كتطبيق PWA داخل واجهة HUD
+        // ============================================================
+        setupInstallPrompt() {
+          const isStandalone =
+            window.matchMedia("(display-mode: standalone)").matches ||
+            window.matchMedia("(display-mode: fullscreen)").matches ||
+            window.navigator.standalone === true;
+
+          if (isStandalone) {
+            if (this.installAppBtn) this.installAppBtn.style.display = "none";
+            return;
+          }
+
+          window.addEventListener("beforeinstallprompt", e => {
+            e.preventDefault();
+            this.deferredInstallPrompt = e;
+            if (this.installAppBtn) {
+              this.installAppBtn.style.display = "block";
+            }
+          });
+
+          window.addEventListener("appinstalled", () => {
+            this.deferredInstallPrompt = null;
+            if (this.installAppBtn) {
+              this.installAppBtn.style.display = "none";
+            }
+            this.showToast("✅ تم تثبيت اللعبة على جهازك بنجاح!", "#00e676");
+          });
+        }
+
+        async promptInstallApp() {
+          if (!this.deferredInstallPrompt) return;
+
+          this.releaseAllControls();
+          const promptEvent = this.deferredInstallPrompt;
+          this.deferredInstallPrompt = null;
+
+          try {
+            await promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              if (this.installAppBtn) this.installAppBtn.style.display = "none";
+            } else {
+              this.showToast("يمكنك تثبيت التطبيق لاحقاً من نفس الزر", "#80d8ff");
+            }
+          } catch {
+            if (this.installAppBtn) this.installAppBtn.style.display = "none";
+          }
+        }
+
+        // ============================================================
+        // إدارة السباق، الأرقام القياسية لكل حلبة، الترتيب، الكراج، والنتائج
+        // ============================================================
+        loadBestRecords() {
+          try {
+            const parsed = JSON.parse(localStorage.getItem("offlineCarBestLaps") || "{}");
+            return parsed && typeof parsed === "object" ? parsed : {};
+          } catch {
+            return {};
+          }
+        }
+
+        getCurrentTrackBestLap() {
+          const val = this.bestRecords[currentTrack.id];
+          return typeof val === "number" && val > 0 ? val : null;
+        }
+
+        recordPersonalBestLap(lapTime) {
+          const prev = this.getCurrentTrackBestLap();
+          if (prev === null || lapTime < prev) {
+            this.bestRecords[currentTrack.id] = Math.round(lapTime);
+            localStorage.setItem("offlineCarBestLaps", JSON.stringify(this.bestRecords));
+            this.justSetTrackRecord = true;
+            return true;
+          }
+          return false;
+        }
+
+        getCarProgressScore(car) {
+          if (car.finished) {
+            return 1e9 - (car.finishTime || 0);
+          }
+          const gate = TRACK_GATES[car.nextCheckpoint] || TRACK_GATES[0];
+          const distToNext = Math.hypot(car.x - gate.x, car.z - gate.z);
+          const startedBonus = car.raceStarted ? 1 : 0;
+          const cpProgress = car.laps * 4 + car.getPassedCheckpoints();
+          return startedBonus * 100000 + cpProgress * 1000 - distToNext;
+        }
+
+        getSortedStandings() {
+          return [...this.cars].sort((a, b) => {
+            const diff = this.getCarProgressScore(b) - this.getCarProgressScore(a);
+            if (Math.abs(diff) > 0.01) return diff;
+            return a.id.localeCompare(b.id);
+          });
+        }
+
+        updateRankBadge(sorted) {
+          if (!this.rankBadgeEl) return;
+          const rank = sorted.findIndex(c => c.id === "player") + 1;
+          if (rank <= 0 || rank === this.currentPlayerRank) return;
+
+          this.currentPlayerRank = rank;
+          const titles = ["الأول 🥇", "الثاني 🥈", "الثالث 🥉", "الرابع"];
+          const colors = ["#ffd54f", "#e0e0e0", "#ffb74d", "#90a4ae"];
+          const col = colors[rank - 1] || "#90a4ae";
+
+          this.rankNumEl.textContent = String(rank);
+          this.rankNumEl.style.color = col;
+          this.rankTextEl.textContent = titles[rank - 1] || `#${rank}`;
+          this.rankBadgeEl.style.borderColor = col;
+
+          this.rankBadgeEl.style.transform = "translateX(-50%) scale(1.18)";
+          requestAnimationFrame(() => {
+            if (this.rankBadgeEl) {
+              this.rankBadgeEl.style.transform = "translateX(-50%) scale(1)";
+            }
+          });
+        }
+
+        startRace() {
+          this.sound.unlock();
+          if (this.isPaused) this.togglePause(false);
+          if (this.garageVisible) this.toggleGarage(false);
+          this.hideResultsModal();
+          this.clearSkidMarks();
+          this.trackedState = null;
+          this.justSetTrackRecord = false;
+          this.currentPlayerRank = 0;
+
+          this.cars.forEach((car, idx) => car.reset(getGridSlot(idx)));
+          this.syncCarMeshes(true);
+
+          this.raceState = "countdown";
+          this.countdownEndTime = this.simTime + 3000;
+          this.goDisplayUntil = this.countdownEndTime + 1200;
+          this.raceStartTime = this.countdownEndTime;
+          this.lastCountdownText = "";
+          this.showToast(
+            `🏁 ${currentTrack.label} (${RACE_TOTAL_LAPS} لفات) — مستوى ${DIFFICULTIES[this.difficulty].label}`,
+            "#ffab40"
+          );
+        }
+
+        cycleTrack() {
+          const ids = Object.keys(TRACKS);
+          const nextId = ids[(ids.indexOf(currentTrack.id) + 1) % ids.length];
+          localStorage.setItem("offlineCarTrack", nextId);
+          buildTrackLayout(TRACKS[nextId]);
+          this.buildCurrentTrack();
+          this.updateTrackUI();
+          this.startRace();
+          this.showToast(`🛣️ تم التبديل إلى حلبة: ${currentTrack.label}`, "#80d8ff");
+        }
+
+        updateTrackUI() {
+          if (!this.trackBtn) return;
+          this.trackBtn.textContent = `🛣️ الحلبة: ${currentTrack.label}`;
+          this.trackBtn.title = "اضغط للتبديل بين الحلبات المتعرجة (أو مفتاح T)";
+        }
+
+        togglePause(forceState) {
+          if (this.resultsVisible || this.garageVisible) return;
+          const next = typeof forceState === "boolean" ? forceState : !this.isPaused;
+          if (this.isPaused === next) return;
+
+          this.isPaused = next;
+          this.sound.setPaused(this.isPaused);
+          if (this.isPaused) this.releaseAllControls();
+          this.pauseOverlay.style.display = this.isPaused ? "flex" : "none";
+          if (this.pauseBtn) this.pauseBtn.textContent = this.isPaused ? "▶" : "⏸";
+        }
+
+        cycleDifficulty() {
+          const order = ["easy", "medium", "hard"];
+          const nextIdx = (order.indexOf(this.difficulty) + 1) % order.length;
+          this.difficulty = order[nextIdx];
+          localStorage.setItem("offlineCarDifficulty", this.difficulty);
+          this.updateDifficultyUI();
+          this.showToast(`🤖 صعوبة المنافسين: ${DIFFICULTIES[this.difficulty].label}`, "#ffd54f");
+        }
+
+        updateDifficultyUI() {
+          if (!this.diffBtn) return;
+          const colors = { easy: "#81c784", medium: "#ffd54f", hard: "#ff5252" };
+          this.diffBtn.textContent = `🤖 الصعوبة: ${DIFFICULTIES[this.difficulty].label}`;
+          this.diffBtn.style.borderColor = colors[this.difficulty];
+          this.diffBtn.style.color = colors[this.difficulty];
+        }
+
+        updateGarageButtonUI() {
+          if (!this.garageBtn) return;
+          const specs = this.playerCar.getSpecs();
+          this.garageBtn.textContent = `${specs.icon} السيارة: ${specs.label}`;
+          this.garageBtn.title = "اضغط لتغيير نوع سيارتك (أو مفتاح G)";
+        }
+
+        selectCarType(typeId) {
+          if (!CAR_TYPES[typeId]) return;
+          this.playerCar.carType = typeId;
+          localStorage.setItem("offlineCarType", typeId);
+          this.syncCarMeshes(true);
+          this.updateGarageButtonUI();
+          this.renderGarageCards();
+          this.toggleGarage(false);
+
+          const specs = CAR_TYPES[typeId];
+          this.showToast(`${specs.icon} تم اختيار: ${specs.label}`, "#00e5ff");
+        }
+
+        toggleGarage(forceOpen) {
+          if (this.resultsVisible) return;
+          const next = typeof forceOpen === "boolean" ? forceOpen : !this.garageVisible;
+          if (this.garageVisible === next) return;
+
+          this.garageVisible = next;
+          if (this.garageVisible) {
+            this.releaseAllControls();
+            this.sound.setPaused(true);
+            this.renderGarageCards();
+          } else if (!this.isPaused) {
+            this.sound.setPaused(false);
+          }
+          this.garageOverlay.style.display = this.garageVisible ? "flex" : "none";
+        }
+
+        finishRace(winnerCar) {
+          if (this.raceState !== "racing") return;
+          this.raceState = "finished";
+          this.releaseAllControls();
+
+          const iWon = winnerCar.id === "player";
+          if (iWon) {
+            this.totalWins += 1;
+            localStorage.setItem("offlineCarWins", String(this.totalWins));
+          }
+
+          const sorted = this.getSortedStandings();
+          this.updateRankBadge(sorted);
+
+          const results = sorted.map((car, index) => ({
+            rank: index + 1,
+            id: car.id,
+            name: car.name,
+            color: car.color,
+            laps: car.laps,
+            passedCheckpoints: car.getPassedCheckpoints(),
+            bestLapTime: car.bestLapTime,
+            totalTime: car.finished ? car.finishTime : null,
+            finished: car.finished,
+            isWinner: car.id === winnerCar.id
+          }));
+
+          this.sound.playRaceFinish(iWon);
+          this.showResultsModal(results);
+          this.showToast(
+            iWon ? "🏆 مبروك! فزت بالسباق!" : `🏆 الفائز: ${winnerCar.name}`,
+            "#ffd54f"
+          );
+        }
+
+        resolveCarCollisions() {
+          const minDist = 3.4;
+          for (let i = 0; i < this.cars.length; i++) {
+            for (let j = i + 1; j < this.cars.length; j++) {
+              const a = this.cars[i];
+              const b = this.cars[j];
+              if (Math.abs(a.y - b.y) > 1.7) continue;
+
+              const dx = b.x - a.x;
+              const dz = b.z - a.z;
+              const distSq = dx * dx + dz * dz;
+              if (distSq >= minDist * minDist) continue;
+
+              const dist = Math.sqrt(distSq);
+              const nx = dist > 0.0001 ? dx / dist : 1;
+              const nz = dist > 0.0001 ? dz / dist : 0;
+
+              const massA = a.getSpecs().mass;
+              const massB = b.getSpecs().mass;
+              const totalMass = massA + massB;
+              const pushA = massB / totalMass;
+              const pushB = massA / totalMass;
+              const overlap = minDist - dist;
+
+              a.x -= nx * overlap * pushA;
+              a.z -= nz * overlap * pushA;
+              b.x += nx * overlap * pushB;
+              b.z += nz * overlap * pushB;
+
+              const impact = Math.max(0.22, (Math.abs(a.speed) + Math.abs(b.speed)) * 0.45);
+              a.knockX -= nx * impact * (pushA * 1.9);
+              a.knockZ -= nz * impact * (pushA * 1.9);
+              b.knockX += nx * impact * (pushB * 1.9);
+              b.knockZ += nz * impact * (pushB * 1.9);
+              a.speed *= massA > 1.2 ? 0.65 : 0.45;
+              b.speed *= massB > 1.2 ? 0.65 : 0.45;
+
+              a.resolveBarrierCollision(this, false);
+              b.resolveBarrierCollision(this, false);
+
+              this.onCarCollision(a, b, (a.x + b.x) * 0.5, (a.z + b.z) * 0.5, impact);
+            }
+          }
+        }
+
+        stepPhysics() {
+          this.simTime += 50;
+
+          if (this.raceState === "countdown") {
+            if (this.simTime >= this.countdownEndTime) {
+              this.raceState = "racing";
+              this.raceStartTime = this.countdownEndTime;
+              for (const car of this.cars) {
+                car.raceStarted = true;
+                car.nextCheckpoint = 1;
+                car.lapStartTime = this.countdownEndTime;
+              }
+            } else {
+              for (const car of this.cars) {
+                car.speed = 0;
+                car.knockX = 0;
+                car.knockZ = 0;
+                car.y = 0;
+                car.vy = 0;
+                car.pitch = 0;
+                car.airborne = false;
+                car.boosting = false;
+                car.driftIntensity = 0;
+                car.padBoostTicks = 0;
+                car.nitro = 100;
+              }
+            }
+          } else {
+            for (const car of this.cars) car.step(this);
+            this.resolveCarCollisions();
+          }
+
+          this.trainAngle = (this.trainAngle + 0.008) % (Math.PI * 2);
+        }
+
+        // ============================================================
+        // أحداث المؤثرات (شرارات، صوت، اهتزاز، وميض)
+        // ============================================================
+        onCarCollision(a, b, x, z, impact) {
+          const power = Math.min(1, impact * 1.45);
+          this.spawnSparks(x, 0.78, z, power, Math.round(12 + power * 14));
+
+          if (!a.isAI || !b.isAI) {
+            this.sound.playCollision(power);
+            this.vibrateGamepad(180, Math.min(1, impact * 1.1), Math.min(1, impact * 1.3));
+          } else {
+            const d = Math.hypot(this.playerCar.x - x, this.playerCar.z - z);
+            if (d < 36) this.sound.playCollision(Math.min(0.6, impact * (1 - d / 36)));
+          }
+        }
+
+        onBarrierCollision(car, impact) {
+          const theta = Math.atan2(car.z, car.x);
+          const f = getTrackFrame(theta);
+          const hitInner = Math.hypot(car.x, car.z) < f.r;
+          const nx = hitInner ? f.nx : -f.nx;
+          const nz = hitInner ? f.nz : -f.nz;
+
+          const power = Math.min(1, impact * 1.6);
+          this.spawnSparks(car.x - nx * 0.9, 0.58, car.z - nz * 0.9, power, Math.round(8 + power * 12), nx, nz);
+
+          if (!car.isAI) {
+            this.sound.playCollision(Math.min(0.85, impact * 1.25));
+            this.vibrateGamepad(110, Math.min(0.7, impact * 0.9), Math.min(0.5, impact * 0.7));
+          } else {
+            const d = Math.hypot(this.playerCar.x - car.x, this.playerCar.z - car.z);
+            if (d < 28) this.sound.playCollision(Math.min(0.4, impact * (1 - d / 28)));
+          }
+        }
+
+        onBoostPadHit(car, padId) {
+          const padVis = this.boostPadVisuals.find(v => v.id === padId);
+          if (padVis) padVis.flashUntil = performance.now() + 380;
+
+          if (!car.isAI) {
+            this.sound.playBoostPad();
+            this.vibrateGamepad(130, 0.5, 0.35);
+            this.showToast("⚡ تسريع فوري! +35% نيترو", "#00e5ff");
+          }
+        }
+
+        onRampJump(car, power) {
+          if (!car.isAI) {
+            this.sound.playRampJump(power);
+            this.vibrateGamepad(95, 0.35 * power, 0.25 * power);
+          }
+        }
+
+        onCarLand(car, impact) {
+          for (let i = 0; i < 4; i++) {
+            this.spawnSmokePuff(
+              new THREE.Vector3(
+                car.x + (Math.random() - 0.5) * 1.8,
+                0.18,
+                car.z + (Math.random() - 0.5) * 1.8
+              ),
+              Math.min(0.85, impact)
+            );
+          }
+          if (!car.isAI) {
+            this.sound.playCarLanding(impact);
+            this.vibrateGamepad(110, Math.min(0.65, impact * 0.7), Math.min(0.55, impact * 0.6));
+          }
+        }
+
+        // ============================================================
+        // التحكم: لوحة المفاتيح، اللمس، وذراع التحكم
+        // ============================================================
+        syncMergedControls() {
+          const c = this.playerCar.controls;
+          c.fwd = this.keyTouchInput.fwd || this.gamepadInput.fwd;
+          c.bwd = this.keyTouchInput.bwd || this.gamepadInput.bwd;
+          c.left = this.keyTouchInput.left || this.gamepadInput.left;
+          c.right = this.keyTouchInput.right || this.gamepadInput.right;
+          c.boost = this.keyTouchInput.boost || this.gamepadInput.boost;
+          c.steer = this.gamepadInput.steer;
+        }
+
+        releaseAllControls() {
+          this.keyTouchInput = { fwd: false, bwd: false, left: false, right: false, boost: false };
+          this.gamepadInput = { fwd: false, bwd: false, left: false, right: false, boost: false, steer: 0 };
+          this.syncMergedControls();
+        }
+
+        updateTouchControlsVisibility(isGamepadConnected) {
+          const connected = Boolean(isGamepadConnected);
+          if (this.hasConnectedGamepad === connected && this.touchControlsInitialized) return;
+
+          this.hasConnectedGamepad = connected;
+          this.touchControlsInitialized = true;
+
+          const controlsEl = document.querySelector(".controls");
+          if (controlsEl) controlsEl.style.display = connected ? "none" : "";
+
+          if (connected) {
+            this.keyTouchInput = { fwd: false, bwd: false, left: false, right: false, boost: false };
+            this.syncMergedControls();
+          }
+          this.positionMinimap();
+        }
+
+        setupControls() {
+          const setControl = (key, pressed) => {
+            if (this.keyTouchInput[key] !== pressed) {
+              this.keyTouchInput[key] = pressed;
+              this.syncMergedControls();
+            }
+          };
+
+          const keyMap = {
+            KeyW: "fwd",
+            ArrowUp: "fwd",
+            KeyS: "bwd",
+            ArrowDown: "bwd",
+            KeyA: "left",
+            ArrowLeft: "left",
+            KeyD: "right",
+            ArrowRight: "right",
+            ShiftLeft: "boost",
+            ShiftRight: "boost"
+          };
+
+          window.addEventListener("keydown", e => {
+            if (document.activeElement === this.nameInput || document.activeElement === this.colorInput) {
+              return;
+            }
+            if (e.code === "KeyG" && !e.repeat) {
+              this.toggleGarage();
+              return;
+            }
+            if (e.code === "KeyT" && !e.repeat) {
+              this.cycleTrack();
+              return;
+            }
+            if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) {
+              if (this.garageVisible) this.toggleGarage(false);
+              else if (this.resultsVisible) this.hideResultsModal();
+              else this.togglePause();
+              return;
+            }
+            if (e.code === "KeyR" && !e.repeat) {
+              this.startRace();
+              return;
+            }
+            if (this.isPaused || this.garageVisible || this.resultsVisible) return;
+
+            if (e.code === "KeyC" && !e.repeat) {
+              this.cycleCameraMode();
+              return;
+            }
+            if (keyMap[e.code]) setControl(keyMap[e.code], true);
+          });
+
+          window.addEventListener("keyup", e => {
+            if (keyMap[e.code]) setControl(keyMap[e.code], false);
+          });
+
+          window.addEventListener("blur", () => this.releaseAllControls());
+
+          const buttonMap = [
+            ["btn-fwd", "fwd"],
+            ["btn-bwd", "bwd"],
+            ["btn-left", "left"],
+            ["btn-right", "right"],
+            ["btn-boost", "boost"]
+          ];
+
+          for (const [id, key] of buttonMap) {
+            const btn = document.getElementById(id);
+            if (!btn) continue;
+            const press = e => {
+              e.preventDefault();
+              if (this.isPaused || this.garageVisible || this.resultsVisible) return;
+              this.sound.unlock();
+              setControl(key, true);
+            };
+            const release = e => {
+              e.preventDefault();
+              setControl(key, false);
+            };
+            btn.addEventListener("pointerdown", press);
+            btn.addEventListener("pointerup", release);
+            btn.addEventListener("pointercancel", release);
+            btn.addEventListener("pointerleave", release);
+          }
+        }
+
+        setupGamepad() {
+          window.addEventListener("gamepadconnected", e => {
+            this.activeGamepadIndex = e.gamepad.index;
+            this.updateTouchControlsVisibility(true);
+            const name = e.gamepad.id ? e.gamepad.id.split("(")[0].trim().slice(0, 26) : "ذراع تحكم";
+            this.showToast(`🎮 تم توصيل الذراع: ${name} — تم إخفاء أزرار اللمس`, "#00e676");
+            this.vibrateGamepad(120, 0.3, 0.15);
+          });
+
+          window.addEventListener("gamepaddisconnected", e => {
+            if (this.activeGamepadIndex === e.gamepad.index) {
+              this.activeGamepadIndex = null;
+              this.gamepadInput = { fwd: false, bwd: false, left: false, right: false, boost: false, steer: 0 };
+              this.syncMergedControls();
+            }
+            this.updateTouchControlsVisibility(Boolean(this.getActiveGamepad()));
+            this.showToast("🎮 تم فصل ذراع التحكم — عادت أزرار اللمس", "#ffab40");
+          });
+
+          this.updateTouchControlsVisibility(Boolean(this.getActiveGamepad()));
+        }
+
+        toggleGamepadMapping() {
+          this.gamepadSwapped = !this.gamepadSwapped;
+          localStorage.setItem("offlineCarGamepadSwapped", String(this.gamepadSwapped));
+          this.updateGamepadMapUI();
+          this.updateCameraButtonUI();
+          this.showToast(
+            this.gamepadSwapped
+              ? "🎮 تم عكس أزرار الذراع (A↔B و X↔Y)"
+              : "🎮 تم تفعيل التخطيط القياسي لأزرار الذراع",
+            this.gamepadSwapped ? "#ffab40" : "#00e676"
+          );
+        }
+
+        updateGamepadMapUI() {
+          if (!this.gamepadMapBtn) return;
+          if (this.gamepadSwapped) {
+            this.gamepadMapBtn.textContent = "🎮 الذراع: معكوس (A↔B)";
+            this.gamepadMapBtn.style.borderColor = "rgba(255, 171, 64, 0.65)";
+            this.gamepadMapBtn.style.color = "#ffe082";
+          } else {
+            this.gamepadMapBtn.textContent = "🎮 الذراع: قياسي";
+            this.gamepadMapBtn.style.borderColor = "rgba(255, 255, 255, 0.22)";
+            this.gamepadMapBtn.style.color = "#ffffff";
+          }
+        }
+
+        getActiveGamepad() {
+          if (typeof navigator.getGamepads !== "function") return null;
+          const pads = navigator.getGamepads();
+          if (!pads) return null;
+          if (this.activeGamepadIndex !== null && pads[this.activeGamepadIndex]) {
+            return pads[this.activeGamepadIndex];
+          }
+          for (let i = 0; i < pads.length; i++) {
+            if (pads[i] && pads[i].connected) {
+              this.activeGamepadIndex = pads[i].index;
+              return pads[i];
+            }
+          }
+          return null;
+        }
+
+        vibrateGamepad(duration = 140, weak = 0.4, strong = 0.3) {
+          const pad = this.getActiveGamepad();
+          const actuator = pad && pad.vibrationActuator;
+          if (!actuator || typeof actuator.playEffect !== "function") return;
+          try {
+            actuator.playEffect("dual-rumble", {
+              startDelay: 0,
+              duration,
+              weakMagnitude: Math.max(0, Math.min(1, weak)),
+              strongMagnitude: Math.max(0, Math.min(1, strong))
+            });
+          } catch {}
+        }
+
+        pollGamepad() {
+          const pad = this.getActiveGamepad();
+          this.updateTouchControlsVisibility(Boolean(pad));
+
+          if (!pad) {
+            this.gamepadInput = { fwd: false, bwd: false, left: false, right: false, boost: false, steer: 0 };
+            this.gamepadPrevCameraBtn = false;
+            this.gamepadPrevStartBtn = false;
+            this.syncMergedControls();
+            return;
+          }
+
+          const isPressed = (idx, threshold = 0.2) => {
+            const btn = pad.buttons && pad.buttons[idx];
+            if (!btn) return false;
+            return Boolean(btn.pressed) || (typeof btn.value === "number" && btn.value > threshold);
+          };
+
+          const startNow = isPressed(9);
+          if (startNow && !this.gamepadPrevStartBtn) {
+            this.sound.unlock();
+            if (this.resultsVisible) this.startRace();
+            else if (this.garageVisible) this.toggleGarage(false);
+            else this.togglePause();
+          }
+          this.gamepadPrevStartBtn = startNow;
+
+          const btnA = this.gamepadSwapped ? 1 : 0;
+          const btnB = this.gamepadSwapped ? 0 : 1;
+          const btnX = this.gamepadSwapped ? 3 : 2;
+          const btnY = this.gamepadSwapped ? 2 : 3;
+
+          const isTyping =
+            document.activeElement === this.nameInput || document.activeElement === this.colorInput;
+
+          if (this.isPaused || this.garageVisible || this.resultsVisible || isTyping) {
+            this.gamepadInput = { fwd: false, bwd: false, left: false, right: false, boost: false, steer: 0 };
+            this.gamepadPrevCameraBtn = isPressed(btnY) || isPressed(8);
+            this.syncMergedControls();
+            return;
+          }
+
+          const fwd = isPressed(7, 0.15) || isPressed(btnA) || isPressed(12);
+          const bwd = isPressed(6, 0.15) || isPressed(btnB) || isPressed(13);
+          const boost = isPressed(btnX) || isPressed(5) || isPressed(4);
+          const left = isPressed(14);
+          const right = isPressed(15);
+
+          const rawX = pad.axes && typeof pad.axes[0] === "number" ? pad.axes[0] : 0;
+          let steer = 0;
+          if (Math.abs(rawX) > 0.2) {
+            steer = Math.sign(rawX) * Math.min(1, (Math.abs(rawX) - 0.2) / 0.8);
+          }
+
+          const camNow = isPressed(btnY) || isPressed(8);
+          if (camNow && !this.gamepadPrevCameraBtn) this.cycleCameraMode();
+          this.gamepadPrevCameraBtn = camNow;
+
+          if (fwd || bwd || left || right || boost || camNow) this.sound.unlock();
+
+          this.gamepadInput = { fwd, bwd, left, right, boost, steer };
+          this.syncMergedControls();
+        }
+
+        // ============================================================
+        // بناء مشهد Three.js والحلبة الحالية والإنارة
+        // ============================================================
+        initThree() {
+          this.scene = new THREE.Scene();
+          this.scene.background = new THREE.Color(0x87ceeb);
+          this.scene.fog = new THREE.Fog(0x87ceeb, 95, 280);
+
+          const mode = CAMERA_MODES[this.cameraModeIndex] || CAMERA_MODES[0];
+          this.camera = new THREE.PerspectiveCamera(
+            mode.fov,
+            window.innerWidth / window.innerHeight,
+            0.1,
+            420
+          );
+          this.camera.position.set(44, 8, 22);
+
+          this.renderer = new THREE.WebGLRenderer({ antialias: true });
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.shadowMap.enabled = true;
+          this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          document.body.appendChild(this.renderer.domElement);
+
+          this.ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+          this.scene.add(this.ambientLight);
+
+          this.dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+          this.dirLight.position.set(50, 90, 40);
+          this.dirLight.castShadow = true;
+          this.dirLight.shadow.mapSize.set(2048, 2048);
+          this.dirLight.shadow.camera.near = 10;
+          this.dirLight.shadow.camera.far = 260;
+          const d = 120;
+          this.dirLight.shadow.camera.left = -d;
+          this.dirLight.shadow.camera.right = d;
+          this.dirLight.shadow.camera.top = d;
+          this.dirLight.shadow.camera.bottom = -d;
+          this.scene.add(this.dirLight);
+
+          this.playerHeadlight = new THREE.SpotLight(0xfff4cc, 0, 68, Math.PI / 4.2, 0.55, 1.2);
+          this.playerHeadlightTarget = new THREE.Object3D();
+          this.scene.add(this.playerHeadlight, this.playerHeadlightTarget);
+          this.playerHeadlight.target = this.playerHeadlightTarget;
+        }
+
+        buildSharedTextures() {
+          const bCan = document.createElement("canvas");
+          bCan.width = 128;
+          bCan.height = 256;
+          const bCtx = bCan.getContext("2d");
+          bCtx.fillStyle = "rgba(0, 28, 48, 0.86)";
+          bCtx.fillRect(0, 0, 128, 256);
+          const drawChevron = (y, col) => {
+            bCtx.beginPath();
+            bCtx.moveTo(20, y + 48);
+            bCtx.lineTo(64, y + 12);
+            bCtx.lineTo(108, y + 48);
+            bCtx.lineTo(108, y + 70);
+            bCtx.lineTo(64, y + 34);
+            bCtx.lineTo(20, y + 70);
+            bCtx.closePath();
+            bCtx.shadowColor = col;
+            bCtx.shadowBlur = 14;
+            bCtx.fillStyle = col;
+            bCtx.fill();
+          };
+          drawChevron(10, "#00e5ff");
+          drawChevron(92, "#18ffff");
+          drawChevron(174, "#ffd740");
+          this.boostPadTexture = new THREE.CanvasTexture(bCan);
+          this.boostPadTexture.wrapS = THREE.ClampToEdgeWrapping;
+          this.boostPadTexture.wrapT = THREE.RepeatWrapping;
+
+          const rCan = document.createElement("canvas");
+          rCan.width = 128;
+          rCan.height = 256;
+          const rCtx = rCan.getContext("2d");
+          rCtx.fillStyle = "#263238";
+          rCtx.fillRect(0, 0, 128, 256);
+          rCtx.fillStyle = "#ff9100";
+          rCtx.fillRect(4, 0, 10, 256);
+          rCtx.fillRect(114, 0, 10, 256);
+          [22, 102, 182].forEach((y, idx) => {
+            rCtx.beginPath();
+            rCtx.moveTo(26, y + 46);
+            rCtx.lineTo(64, y + 12);
+            rCtx.lineTo(102, y + 46);
+            rCtx.lineTo(102, y + 66);
+            rCtx.lineTo(64, y + 32);
+            rCtx.lineTo(26, y + 66);
+            rCtx.closePath();
+            rCtx.fillStyle = idx === 0 ? "#ffd740" : "#ffab40";
+            rCtx.fill();
+          });
+          this.rampTexture = new THREE.CanvasTexture(rCan);
+
+          const gCan = document.createElement("canvas");
+          gCan.width = 128;
+          gCan.height = 128;
+          const gCtx = gCan.getContext("2d");
+          const grad = gCtx.createRadialGradient(64, 64, 4, 64, 64, 62);
+          grad.addColorStop(0, "rgba(255,232,158,0.72)");
+          grad.addColorStop(0.45, "rgba(255,210,110,0.3)");
+          grad.addColorStop(1, "rgba(255,195,80,0)");
+          gCtx.fillStyle = grad;
+          gCtx.fillRect(0, 0, 128, 128);
+          this.lampGlowTexture = new THREE.CanvasTexture(gCan);
+
+          this.startStripeTex = this.createCheckeredTexture(16, 3);
+          this.startBannerTex = this.createCheckeredTexture(16, 4, "START / FINISH");
+        }
+
+        cycleCameraMode() {
+          this.cameraModeIndex = (this.cameraModeIndex + 1) % CAMERA_MODES.length;
+          localStorage.setItem("offlineCarCameraMode", String(this.cameraModeIndex));
+          this.updateCameraButtonUI();
+          const mode = CAMERA_MODES[this.cameraModeIndex];
+          this.showToast(`${mode.icon} زاوية الكاميرا: ${mode.label}`, "#80d8ff");
+        }
+
+        updateCameraButtonUI() {
+          if (!this.cameraBtn) return;
+          const mode = CAMERA_MODES[this.cameraModeIndex] || CAMERA_MODES[0];
+          const hint = this.gamepadSwapped ? "X" : "Y";
+          this.cameraBtn.textContent = mode.icon;
+          this.cameraBtn.title = `تبديل زاوية الكاميرا (C أو ${hint}) — ${mode.label}`;
+          this.cameraBtn.style.borderColor =
+            this.cameraModeIndex === 0 ? "rgba(255,255,255,0.2)" : "rgba(128,216,255,0.65)";
+        }
+
+        toggleDayNight() {
+          this.isNight = !this.isNight;
+          localStorage.setItem("offlineCarNightMode", String(this.isNight));
+          this.applyDayNight();
+          this.showToast(
+            this.isNight ? "تم تفعيل الوضع الليلي 🌙" : "تم التبديل لوضع النهار ☀️",
+            this.isNight ? "#ffd54f" : "#29b6f6"
+          );
+        }
+
+        applyDayNight() {
+          if (this.isNight) {
+            this.scene.background.setHex(0x090f24);
+            this.scene.fog.color.setHex(0x090f24);
+            this.scene.fog.near = 65;
+            this.scene.fog.far = 235;
+            document.body.style.backgroundColor = "#090f24";
+            this.ambientLight.color.setHex(0x3a4f7a);
+            this.ambientLight.intensity = 0.36;
+            this.dirLight.color.setHex(0x9bb8ff);
+            this.dirLight.intensity = 0.42;
+            this.dirLight.position.set(-60, 85, -45);
+            if (this.cloudMaterial) {
+              this.cloudMaterial.color.setHex(0x2b3654);
+              this.cloudMaterial.opacity = 0.48;
+            }
+            if (this.nightSkyGroup) this.nightSkyGroup.visible = true;
+          } else {
+            this.scene.background.setHex(0x87ceeb);
+            this.scene.fog.color.setHex(0x87ceeb);
+            this.scene.fog.near = 95;
+            this.scene.fog.far = 280;
+            document.body.style.backgroundColor = "#87ceeb";
+            this.ambientLight.color.setHex(0xffffff);
+            this.ambientLight.intensity = 0.65;
+            this.dirLight.color.setHex(0xffffff);
+            this.dirLight.intensity = 1.0;
+            this.dirLight.position.set(50, 90, 40);
+            if (this.cloudMaterial) {
+              this.cloudMaterial.color.setHex(0xffffff);
+              this.cloudMaterial.opacity = 0.82;
+            }
+            if (this.nightSkyGroup) this.nightSkyGroup.visible = false;
+          }
+
+          if (this.dayNightBtn) {
+            this.dayNightBtn.textContent = this.isNight ? "☀️" : "🌙";
+            this.dayNightBtn.style.borderColor = this.isNight
+              ? "rgba(255,213,79,0.55)"
+              : "rgba(255,255,255,0.2)";
+          }
+          if (this.barrierReflectorMat) {
+            this.barrierReflectorMat.color.setHex(this.isNight ? 0xffd54f : 0xcfd8dc);
+            this.barrierReflectorMat.opacity = this.isNight ? 0.92 : 0.42;
+          }
+          if (this.rampRailMat) this.rampRailMat.color.setHex(this.isNight ? 0xffd740 : 0xff9100);
+          if (this.lampBulbMat) this.lampBulbMat.color.setHex(this.isNight ? 0xfff3b0 : 0x7b8794);
+          for (const m of this.streetLampNightEffects) m.visible = this.isNight;
+          for (const l of this.streetLights) l.intensity = this.isNight ? 1.45 : 0;
+          for (const v of this.gateVisuals) {
+            if (v.bannerMat) v.bannerMat.emissiveIntensity = this.isNight ? 0.72 : 0;
+            if (v.pillarGlowMat) v.pillarGlowMat.opacity = this.isNight ? 0.92 : 0.28;
+            if (v.gateLight) v.gateLight.intensity = this.isNight ? 1.3 : 0;
+          }
+          if (this.trainHeadlightBeam) this.trainHeadlightBeam.visible = this.isNight;
+          for (const mesh of this.carMeshes.values()) this.applyCarLightsState(mesh, false);
+          if (this.playerHeadlight) this.playerHeadlight.intensity = this.isNight ? 2.2 : 0;
+        }
+
+        applyCarLightsState(mesh, isBraking) {
+          if (!mesh || !mesh.userData) return;
+          if (mesh.userData.headlightBeams) mesh.userData.headlightBeams.visible = this.isNight;
+          if (mesh.userData.headlightMat) {
+            mesh.userData.headlightMat.color.setHex(this.isNight ? 0xffffff : 0xfff59d);
+          }
+          if (mesh.userData.taillightMat) {
+            mesh.userData.taillightMat.color.setHex(
+              isBraking ? 0xff1744 : this.isNight ? 0xd50000 : 0x5d1515
+            );
+          }
+          if (mesh.userData.roofLightMat) {
+            mesh.userData.roofLightMat.color.setHex(this.isNight ? 0xfff59d : 0x90a4ae);
+          }
+        }
+
+        seededRandom(seed) {
+          const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+          return x - Math.floor(x);
+        }
+
+        buildEnvironment() {
+          const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(360, 360),
+            new THREE.MeshLambertMaterial({ color: 0x4caf50 })
+          );
+          ground.rotation.x = -Math.PI / 2;
+          ground.receiveShadow = true;
+          this.scene.add(ground);
+
+          const mountainMat = new THREE.MeshLambertMaterial({ color: 0x6d6875 });
+          const snowMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+          for (let i = 0; i < 28; i++) {
+            const a = (i / 28) * Math.PI * 2 + this.seededRandom(i) * 0.15;
+            const dist = 108 + this.seededRandom(i + 50) * 45;
+            const h = 16 + this.seededRandom(i + 100) * 32;
+            const r = 10 + this.seededRandom(i + 150) * 12;
+            const x = Math.cos(a) * dist;
+            const z = Math.sin(a) * dist;
+
+            const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mountainMat);
+            m.position.set(x, h / 2, z);
+            m.castShadow = true;
+            m.receiveShadow = true;
+            this.scene.add(m);
+
+            if (h > 28) {
+              const capH = h * 0.32;
+              const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.32 + 0.15, capH, 7), snowMat);
+              cap.position.set(x, h - capH / 2 + 0.05, z);
+              this.scene.add(cap);
+            }
+          }
+
+          const trunkGeo = new THREE.CylinderGeometry(0.35, 0.5, 2.6, 7);
+          const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6f4e37 });
+          const leavesGeo = new THREE.ConeGeometry(2.2, 5.5, 8);
+          const leavesMat = new THREE.MeshLambertMaterial({ color: 0x1b5e20 });
+
+          for (let i = 0; i < 95; i++) {
+            const x = (this.seededRandom(i + 200) - 0.5) * 230;
+            const z = (this.seededRandom(i + 300) - 0.5) * 230;
+            const d = Math.hypot(x, z);
+            if (d > 21 && d < 86) continue;
+
+            const tree = new THREE.Group();
+            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+            trunk.position.y = 1.3;
+            trunk.castShadow = true;
+            const leaves = new THREE.Mesh(leavesGeo, leavesMat);
+            leaves.position.y = 4.6;
+            leaves.castShadow = true;
+            tree.add(trunk, leaves);
+            tree.position.set(x, 0, z);
+            tree.scale.setScalar(0.8 + this.seededRandom(i + 400) * 0.6);
+            this.scene.add(tree);
+          }
+
+          this.cloudMaterial = new THREE.MeshLambertMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.82
+          });
+          for (let i = 0; i < 18; i++) {
+            const cloud = new THREE.Group();
+            const puffs = 3 + Math.floor(this.seededRandom(i + 500) * 3);
+            for (let j = 0; j < puffs; j++) {
+              const s = 2.5 + this.seededRandom(i * 10 + j) * 2.5;
+              const puff = new THREE.Mesh(new THREE.SphereGeometry(s, 10, 10), this.cloudMaterial);
+              puff.position.set(j * 2.4 - puffs, this.seededRandom(j + 600) * 1.2, (j % 2) * 1.4);
+              cloud.add(puff);
+            }
+            cloud.position.set(
+              (this.seededRandom(i + 700) - 0.5) * 240,
+              30 + this.seededRandom(i + 800) * 18,
+              (this.seededRandom(i + 900) - 0.5) * 240
+            );
+            this.scene.add(cloud);
+            this.clouds.push(cloud);
+          }
+
+          this.nightSkyGroup = new THREE.Group();
+          const starPositions = new Float32Array(360 * 3);
+          for (let i = 0; i < 360; i++) {
+            const th = this.seededRandom(i + 1200) * Math.PI * 2;
+            const ph = 0.14 + this.seededRandom(i + 1600) * (Math.PI * 0.42);
+            const r = 195 + this.seededRandom(i + 2000) * 35;
+            starPositions[i * 3] = Math.cos(th) * Math.cos(ph) * r;
+            starPositions[i * 3 + 1] = Math.sin(ph) * r + 15;
+            starPositions[i * 3 + 2] = Math.sin(th) * Math.cos(ph) * r;
+          }
+          const starGeo = new THREE.BufferGeometry();
+          starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+          this.nightSkyGroup.add(
+            new THREE.Points(
+              starGeo,
+              new THREE.PointsMaterial({ color: 0xffffff, size: 1.45, transparent: true, opacity: 0.9, fog: false })
+            )
+          );
+
+          const moon = new THREE.Mesh(
+            new THREE.SphereGeometry(8.5, 20, 20),
+            new THREE.MeshBasicMaterial({ color: 0xfffde7, fog: false })
+          );
+          moon.position.set(-115, 118, -95);
+          const halo = new THREE.Mesh(
+            new THREE.SphereGeometry(13.5, 20, 20),
+            new THREE.MeshBasicMaterial({ color: 0x90caf9, transparent: true, opacity: 0.16, fog: false, depthWrite: false })
+          );
+          halo.position.copy(moon.position);
+          this.nightSkyGroup.add(moon, halo);
+          this.nightSkyGroup.visible = false;
+          this.scene.add(this.nightSkyGroup);
+        }
+
+        createCheckeredTexture(cols, rows, bannerText = "") {
+          const canvas = document.createElement("canvas");
+          canvas.width = 512;
+          canvas.height = bannerText ? 128 : 96;
+          const ctx = canvas.getContext("2d");
+          const cw = canvas.width / cols;
+          const ch = canvas.height / rows;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#111111";
+              ctx.fillRect(c * cw, r * ch, cw, ch);
+            }
+          }
+          if (bannerText) {
+            ctx.fillStyle = "rgba(0,0,0,0.78)";
+            ctx.fillRect(96, 22, 320, 84);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 40px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(bannerText, canvas.width / 2, canvas.height / 2 + 2);
+          }
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.needsUpdate = true;
+          return tex;
+        }
+
+        buildCurrentTrack() {
+          while (this.trackGroup.children.length > 0) {
+            const child = this.trackGroup.children[0];
+            this.trackGroup.remove(child);
+            child.traverse(obj => {
+              if (obj.geometry) obj.geometry.dispose();
+            });
+          }
+          this.gateVisuals = [];
+          this.boostPadVisuals = [];
+          this.streetLampNightEffects = [];
+          this.streetLights = [];
+
+          const segs = 180;
+          const verts = [];
+          const indices = [];
+          for (let i = 0; i <= segs; i++) {
+            const th = (i / segs) * Math.PI * 2;
+            const r = currentTrack.radiusFn(th);
+            const c = Math.cos(th);
+            const s = Math.sin(th);
+            const rIn = r - currentTrack.halfW;
+            const rOut = r + currentTrack.halfW;
+            verts.push(rIn * c, 0.03, rIn * s, rOut * c, 0.03, rOut * s);
+            if (i < segs) {
+              const b = i * 2;
+              indices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+            }
+          }
+          const roadGeo = new THREE.BufferGeometry();
+          roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+          roadGeo.setIndex(indices);
+          roadGeo.computeVertexNormals();
+          const roadMesh = new THREE.Mesh(
+            roadGeo,
+            new THREE.MeshLambertMaterial({ color: 0x222222, side: THREE.DoubleSide })
+          );
+          roadMesh.receiveShadow = true;
+          this.trackGroup.add(roadMesh);
+
+          const dashMat = new THREE.MeshBasicMaterial({ color: 0xeeeeee });
+          const dashGeo = new THREE.PlaneGeometry(0.35, 2.2);
+          dashGeo.rotateX(-Math.PI / 2);
+          for (let i = 0; i < 64; i++) {
+            const th = (i / 64) * Math.PI * 2;
+            const f = getTrackFrame(th);
+            const dash = new THREE.Mesh(dashGeo, dashMat);
+            dash.position.set(f.x, 0.042, f.z);
+            dash.rotation.y = f.angle;
+            this.trackGroup.add(dash);
+          }
+
+          this.buildCurvedBarriers();
+          this.buildRaceGates();
+          this.buildBoostPads();
+          this.buildRamps();
+          this.buildStreetLamps();
+          this.applyDayNight();
+        }
+
+        buildCurvedBarriers() {
+          const redMat = new THREE.MeshLambertMaterial({ color: 0xd32f2f });
+          const whiteMat = new THREE.MeshLambertMaterial({ color: 0xf5f5f5 });
+          this.barrierReflectorMat = new THREE.MeshBasicMaterial({
+            color: this.isNight ? 0xffd54f : 0xcfd8dc,
+            transparent: true,
+            opacity: this.isNight ? 0.92 : 0.42
+          });
+
+          const segs = 100;
+          const sides = [-(currentTrack.halfW + 0.55), currentTrack.halfW + 0.55];
+          sides.forEach(sideOff => {
+            for (let i = 0; i < segs; i++) {
+              const th1 = (i / segs) * Math.PI * 2;
+              const th2 = ((i + 1) / segs) * Math.PI * 2;
+              const r1 = currentTrack.radiusFn(th1) + sideOff;
+              const r2 = currentTrack.radiusFn(th2) + sideOff;
+              const x1 = r1 * Math.cos(th1);
+              const z1 = r1 * Math.sin(th1);
+              const x2 = r2 * Math.cos(th2);
+              const z2 = r2 * Math.sin(th2);
+              const len = Math.hypot(x2 - x1, z2 - z1) + 0.14;
+
+              const seg = new THREE.Group();
+              seg.position.set((x1 + x2) * 0.5, 0, (z1 + z2) * 0.5);
+              seg.lookAt(x2, 0, z2);
+
+              const wall = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, len), i % 2 === 0 ? redMat : whiteMat);
+              wall.position.y = 0.425;
+              wall.castShadow = true;
+              wall.receiveShadow = true;
+
+              const ref = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, len * 0.7), this.barrierReflectorMat);
+              ref.position.y = 0.9;
+              seg.add(wall, ref);
+              this.trackGroup.add(seg);
+            }
+          });
+        }
+
+        buildRaceGates() {
+          const pillarMat = new THREE.MeshLambertMaterial({ color: 0xe0e0e0 });
+          const span = currentTrack.halfW + 0.6;
+          const roadW = currentTrack.halfW * 2;
+
+          TRACK_GATES.forEach(gate => {
+            const group = new THREE.Group();
+            group.position.set(gate.x, 0, gate.z);
+            group.rotation.y = gate.rotY;
+
+            const h = gate.isStartFinish ? 8.2 : 6.4;
+            const pillarGeo = new THREE.CylinderGeometry(0.42, 0.5, h, 10);
+            const pillarGlowMat = new THREE.MeshBasicMaterial({
+              color: gate.isStartFinish ? 0xffd54f : 0x29b6f6,
+              transparent: true,
+              opacity: 0.28
+            });
+            const stripGeo = new THREE.BoxGeometry(0.18, h - 1.2, 0.22);
+
+            [-span, span].forEach(xPos => {
+              const p = new THREE.Mesh(pillarGeo, pillarMat);
+              p.position.set(xPos, h / 2, 0);
+              p.castShadow = true;
+              group.add(p);
+              const s = new THREE.Mesh(stripGeo, pillarGlowMat);
+              s.position.set(xPos + (xPos < 0 ? 0.45 : -0.45), h / 2, 0);
+              group.add(s);
+            });
+
+            const beaconMat = new THREE.MeshBasicMaterial({ color: 0x90caf9 });
+            [-span, span].forEach(xPos => {
+              const b = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 12), beaconMat);
+              b.position.set(xPos, h + 0.45, 0);
+              group.add(b);
+            });
+
+            const gateLight = new THREE.PointLight(gate.isStartFinish ? 0xffe082 : 0x4fc3f7, 0, 36, 1.3);
+            gateLight.position.set(0, h - 0.6, 0);
+            group.add(gateLight);
+
+            const energyMat = new THREE.MeshBasicMaterial({
+              color: gate.isStartFinish ? 0x00e676 : 0x29b6f6,
+              transparent: true,
+              opacity: 0.12,
+              side: THREE.DoubleSide,
+              depthWrite: false
+            });
+            const wall = new THREE.Mesh(new THREE.PlaneGeometry(roadW + 0.4, h - 1.2), energyMat);
+            wall.position.y = (h - 1.2) / 2;
+            group.add(wall);
+
+            let bannerMat = null;
+            if (gate.isStartFinish) {
+              bannerMat = new THREE.MeshLambertMaterial({
+                map: this.startBannerTex,
+                emissive: 0xffffff,
+                emissiveMap: this.startBannerTex,
+                emissiveIntensity: 0
+              });
+              const banner = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 1.0, 2.2, 0.6), bannerMat);
+              banner.position.y = h - 0.8;
+              banner.castShadow = true;
+              group.add(banner);
+
+              const line = new THREE.Mesh(
+                new THREE.PlaneGeometry(roadW, 3.2),
+                new THREE.MeshBasicMaterial({ map: this.startStripeTex })
+              );
+              line.rotation.x = -Math.PI / 2;
+              line.position.y = 0.05;
+              group.add(line);
+            } else {
+              const topBar = new THREE.Mesh(new THREE.BoxGeometry(span * 2 + 0.6, 0.55, 0.55), beaconMat);
+              topBar.position.y = h - 0.3;
+              group.add(topBar);
+
+              const cpLine = new THREE.Mesh(
+                new THREE.PlaneGeometry(roadW, 1.2),
+                new THREE.MeshBasicMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.65 })
+              );
+              cpLine.rotation.x = -Math.PI / 2;
+              cpLine.position.y = 0.05;
+              group.add(cpLine);
+            }
+
+            this.trackGroup.add(group);
+            this.gateVisuals.push({
+              id: gate.id,
+              beaconMat,
+              energyMat,
+              pillarGlowMat,
+              bannerMat,
+              gateLight,
+              isStartFinish: gate.isStartFinish
+            });
+          });
+        }
+
+        buildBoostPads() {
+          const padGeo = new THREE.PlaneGeometry(4.4, 7.6);
+          const railGeo = new THREE.BoxGeometry(0.18, 0.14, 7.8);
+
+          BOOST_PADS.forEach(pad => {
+            const group = new THREE.Group();
+            group.position.set(pad.x, 0, pad.z);
+            group.rotation.y = pad.rotY;
+
+            const padMat = new THREE.MeshBasicMaterial({
+              map: this.boostPadTexture,
+              transparent: true,
+              opacity: 0.92
+            });
+            const mesh = new THREE.Mesh(padGeo, padMat);
+            mesh.rotation.x = -Math.PI / 2;
+            mesh.position.y = 0.055;
+            group.add(mesh);
+
+            const railMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+            [-2.3, 2.3].forEach(xPos => {
+              const r = new THREE.Mesh(railGeo, railMat);
+              r.position.set(xPos, 0.07, 0);
+              group.add(r);
+            });
+
+            this.trackGroup.add(group);
+            this.boostPadVisuals.push({ id: pad.id, padMat, railMat, flashUntil: 0 });
+          });
+        }
+
+        buildRamps() {
+          const width = 6.0;
+          const entryDist = 3.8;
+          const crestFwd = 2.6;
+          const exitFwd = 3.8;
+          const height = 1.45;
+
+          const profile = new THREE.Shape();
+          profile.moveTo(-entryDist, 0);
+          profile.lineTo(crestFwd, height);
+          profile.lineTo(exitFwd, 0);
+          profile.closePath();
+
+          const bodyGeo = new THREE.ExtrudeGeometry(profile, { depth: width, bevelEnabled: false });
+          bodyGeo.translate(0, 0, -width / 2);
+          bodyGeo.rotateY(Math.PI / 2);
+
+          const bodyMat = new THREE.MeshLambertMaterial({ color: 0x37474f });
+          const slopeLen = Math.hypot(entryDist + crestFwd, height);
+          const slopeAngle = Math.atan2(height, entryDist + crestFwd);
+          const deckGeo = new THREE.PlaneGeometry(width - 0.2, slopeLen);
+          const deckMat = new THREE.MeshBasicMaterial({ map: this.rampTexture });
+          const railGeo = new THREE.BoxGeometry(0.16, 0.16, slopeLen);
+          this.rampRailMat = new THREE.MeshBasicMaterial({ color: 0xff9100 });
+
+          TRACK_RAMPS.forEach(ramp => {
+            const group = new THREE.Group();
+            group.position.set(ramp.x, 0, ramp.z);
+            group.rotation.y = ramp.rotY;
+
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+
+            const deck = new THREE.Mesh(deckGeo, deckMat);
+            deck.position.set(0, height * 0.5 + 0.03, (entryDist - crestFwd) * 0.5);
+            deck.rotation.x = -Math.PI / 2 + slopeAngle;
+            group.add(deck);
+
+            [-width * 0.5 + 0.08, width * 0.5 - 0.08].forEach(xPos => {
+              const rail = new THREE.Mesh(railGeo, this.rampRailMat);
+              rail.position.set(xPos, height * 0.5 + 0.08, (entryDist - crestFwd) * 0.5);
+              rail.rotation.x = slopeAngle;
+              group.add(rail);
+            });
+
+            this.trackGroup.add(group);
+          });
+        }
+
+        buildStreetLamps() {
+          const poleMat = new THREE.MeshLambertMaterial({ color: 0x37474f });
+          const housingMat = new THREE.MeshLambertMaterial({ color: 0x263238 });
+          this.lampBulbMat = new THREE.MeshBasicMaterial({ color: 0x7b8794 });
+
+          const coneMat = new THREE.MeshBasicMaterial({
+            color: 0xffe49e,
+            transparent: true,
+            opacity: 0.14,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide
+          });
+
+          const poolMat = new THREE.MeshBasicMaterial({
+            map: this.lampGlowTexture,
+            transparent: true,
+            opacity: 0.78,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          });
+
+          const baseGeo = new THREE.CylinderGeometry(0.26, 0.36, 0.55, 8);
+          const poleGeo = new THREE.CylinderGeometry(0.11, 0.16, 6.8, 8);
+          const armGeo = new THREE.BoxGeometry(0.14, 0.14, 2.3);
+          const headGeo = new THREE.BoxGeometry(0.56, 0.22, 0.96);
+          const bulbGeo = new THREE.BoxGeometry(0.42, 0.1, 0.72);
+          const coneGeo = new THREE.ConeGeometry(3.4, 6.75, 12, 1, true);
+          const poolGeo = new THREE.PlaneGeometry(8.2, 8.2);
+
+          const lampOff = currentTrack.halfW + 1.5;
+
+          for (let i = 0; i < 16; i++) {
+            if (i % 4 === 0) continue;
+            const a = (i / 16) * Math.PI * 2;
+            const cosA = Math.cos(a);
+            const sinA = Math.sin(a);
+            const centerR = currentTrack.radiusFn(a);
+            const cx = cosA * centerR;
+            const cz = sinA * centerR;
+
+            for (const r of [centerR - lampOff, centerR + lampOff]) {
+              const lamp = new THREE.Group();
+              lamp.position.set(cosA * r, 0, sinA * r);
+              lamp.lookAt(cx, 0, cz);
+
+              const base = new THREE.Mesh(baseGeo, poleMat);
+              base.position.y = 0.275;
+              const pole = new THREE.Mesh(poleGeo, poleMat);
+              pole.position.y = 3.65;
+              pole.castShadow = true;
+              const arm = new THREE.Mesh(armGeo, poleMat);
+              arm.position.set(0, 6.95, 1.05);
+              const head = new THREE.Mesh(headGeo, housingMat);
+              head.position.set(0, 6.9, 2.05);
+              const bulb = new THREE.Mesh(bulbGeo, this.lampBulbMat);
+              bulb.position.set(0, 6.76, 2.05);
+
+              const cone = new THREE.Mesh(coneGeo, coneMat);
+              cone.position.set(0, 3.38, 2.05);
+              cone.visible = this.isNight;
+
+              const pool = new THREE.Mesh(poolGeo, poolMat);
+              pool.rotation.x = -Math.PI / 2;
+              pool.position.set(0, 0.048, 2.1);
+              pool.visible = this.isNight;
+
+              lamp.add(base, pole, arm, head, bulb, cone, pool);
+              this.trackGroup.add(lamp);
+              this.streetLampNightEffects.push(cone, pool);
+            }
+
+            if (i % 4 === 2) {
+              const light = new THREE.PointLight(0xffd685, 0, 44, 1.4);
+              light.position.set(cx, 7.2, cz);
+              this.trackGroup.add(light);
+              this.streetLights.push(light);
+            }
+          }
+        }
+
+        buildTrain() {
+          const track = new THREE.Mesh(
+            new THREE.RingGeometry(this.trainRadius - 1.4, this.trainRadius + 1.4, 96),
+            new THREE.MeshLambertMaterial({ color: 0x4e342e })
+          );
+          track.rotation.x = -Math.PI / 2;
+          track.position.y = 0.02;
+          this.scene.add(track);
+
+          [0xd32f2f, 0x1976d2, 0xfbc02d].forEach((col, idx) => {
+            const car = new THREE.Group();
+            const body = new THREE.Mesh(
+              new THREE.BoxGeometry(2.6, 2.2, 6),
+              new THREE.MeshLambertMaterial({ color: col })
+            );
+            body.position.y = 1.4;
+            body.castShadow = true;
+            car.add(body);
+
+            if (idx === 0) {
+              const chimney = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.35, 0.45, 1.4, 8),
+                new THREE.MeshLambertMaterial({ color: 0x222222 })
+              );
+              chimney.position.set(0, 3.0, 1.8);
+              const lamp = new THREE.Mesh(
+                new THREE.SphereGeometry(0.35, 10, 10),
+                new THREE.MeshBasicMaterial({ color: 0xfff59d })
+              );
+              lamp.position.set(0, 1.8, 3.05);
+
+              const beamGeo = new THREE.ConeGeometry(2.2, 11, 12, 1, true);
+              beamGeo.rotateX(-Math.PI / 2);
+              this.trainHeadlightBeam = new THREE.Mesh(
+                beamGeo,
+                new THREE.MeshBasicMaterial({
+                  color: 0xfff5cc,
+                  transparent: true,
+                  opacity: 0.22,
+                  depthWrite: false,
+                  blending: THREE.AdditiveBlending,
+                  side: THREE.DoubleSide
+                })
+              );
+              this.trainHeadlightBeam.position.set(0, 1.4, 8.5);
+              this.trainHeadlightBeam.visible = this.isNight;
+              car.add(chimney, lamp, this.trainHeadlightBeam);
+            }
+
+            this.scene.add(car);
+            this.trainCars.push(car);
+          });
+        }
+
+        createNameTexture(name) {
+          const canvas = document.createElement("canvas");
+          canvas.width = 320;
+          canvas.height = 80;
+          const ctx = canvas.getContext("2d");
+
+          ctx.fillStyle = "rgba(0,0,0,0.62)";
+          drawRoundRect(ctx, 14, 14, 292, 52, 24);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.35)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 30px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(name, 160, 41, 268);
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.needsUpdate = true;
+          return tex;
+        }
+
+        // مجسم ثلاثي الأبعاد مميز لكل فئة (سباق / درفت / دفع رباعي)
+        createCarMesh(car) {
+          const type = car.carType || "racer";
+          const group = new THREE.Group();
+          group.rotation.order = "YXZ";
+
+          const bodyMat = new THREE.MeshLambertMaterial({ color: car.color });
+          const darkMat = new THREE.MeshLambertMaterial({ color: 0x1c242b });
+          const accentMat = new THREE.MeshLambertMaterial({ color: 0x37474f });
+          const glassMat = new THREE.MeshLambertMaterial({
+            color: type === "racer" ? 0x263238 : 0xdbeeff
+          });
+
+          let headY = 0.78, headZ = -2.22;
+          let tailY = 0.8, tailZ = 2.22;
+          let flameY = 0.55, flameZ = 2.95;
+          let wheelRadius = 0.45, wheelWidth = 0.35;
+          let wheelX = 1.15, wheelFrontZ = -1.35, wheelRearZ = 1.35;
+          let nameY = 3.0;
+          let roofLightMat = null;
+
+          if (type === "racer") {
+            headY = 0.58; headZ = -2.42;
+            tailY = 0.64; tailZ = 2.36;
+            flameY = 0.42; flameZ = 3.05;
+            wheelRadius = 0.42; wheelWidth = 0.38;
+            wheelX = 1.22; wheelFrontZ = -1.48; wheelRearZ = 1.44;
+            nameY = 2.75;
+
+            const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.56, 4.65), bodyMat);
+            chassis.position.y = 0.58;
+            chassis.castShadow = true;
+            chassis.receiveShadow = true;
+
+            const nose = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.34, 0.85), bodyMat);
+            nose.position.set(0, 0.47, -2.25);
+            nose.rotation.x = 0.14;
+            nose.castShadow = true;
+
+            const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.1, 0.48), darkMat);
+            splitter.position.set(0, 0.28, -2.35);
+
+            const canopy = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.48, 1.9), glassMat);
+            canopy.position.set(0, 1.04, 0.12);
+            canopy.castShadow = true;
+
+            const diffuser = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.24, 0.36), darkMat);
+            diffuser.position.set(0, 0.36, 2.3);
+
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.1, 0.52), darkMat);
+            wing.position.set(0, 1.4, 2.15);
+            wing.rotation.x = 0.12;
+            wing.castShadow = true;
+
+            [-0.74, 0.74].forEach(sx => {
+              const strut = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.55, 0.26), accentMat);
+              strut.position.set(sx, 1.12, 2.12);
+              group.add(strut);
+            });
+
+            group.add(chassis, nose, splitter, canopy, diffuser, wing);
+          } else if (type === "suv") {
+            headY = 1.18; headZ = -2.26;
+            tailY = 1.18; tailZ = 2.26;
+            flameY = 0.72; flameZ = 3.05;
+            wheelRadius = 0.58; wheelWidth = 0.45;
+            wheelX = 1.24; wheelFrontZ = -1.42; wheelRearZ = 1.42;
+            nameY = 3.65;
+
+            const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.92, 4.46), bodyMat);
+            lowerBody.position.y = 1.08;
+            lowerBody.castShadow = true;
+            lowerBody.receiveShadow = true;
+
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.84, 2.55), bodyMat);
+            cabin.position.set(0, 1.92, 0.42);
+            cabin.castShadow = true;
+
+            const windows = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.54, 2.2), glassMat);
+            windows.position.set(0, 1.94, 0.42);
+
+            const bullbar = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.36, 0.26), darkMat);
+            bullbar.position.set(0, 0.94, -2.35);
+
+            const rack = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.12, 1.9), darkMat);
+            rack.position.set(0, 2.4, 0.45);
+
+            roofLightMat = new THREE.MeshBasicMaterial({
+              color: this.isNight ? 0xfff59d : 0x90a4ae
+            });
+            [-0.55, 0, 0.55].forEach(lx => {
+              const pod = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.16), roofLightMat);
+              pod.position.set(lx, 2.48, -0.52);
+              group.add(pod);
+            });
+
+            const spareGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.32, 14);
+            spareGeo.rotateX(Math.PI / 2);
+            const spareTire = new THREE.Mesh(spareGeo, darkMat);
+            spareTire.position.set(0, 1.25, 2.38);
+            spareTire.castShadow = true;
+
+            group.add(lowerBody, cabin, windows, bullbar, rack, spareTire);
+          } else {
+            headY = 0.74; headZ = -2.22;
+            tailY = 0.8; tailZ = 2.22;
+            flameY = 0.52; flameZ = 2.95;
+            wheelRadius = 0.44; wheelWidth = 0.36;
+            wheelX = 1.18; wheelFrontZ = -1.36; wheelRearZ = 1.36;
+            nameY = 3.0;
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.74, 4.42), bodyMat);
+            body.position.y = 0.72;
+            body.castShadow = true;
+            body.receiveShadow = true;
+
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.64, 2.0), glassMat);
+            cabin.position.set(0, 1.38, 0.22);
+            cabin.castShadow = true;
+
+            const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.16, 0.76), darkMat);
+            scoop.position.set(0, 1.12, -1.25);
+
+            [-1.13, 1.13].forEach(sx => {
+              const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 2.4), darkMat);
+              skirt.position.set(sx, 0.42, 0);
+              group.add(skirt);
+            });
+
+            const wing = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.1, 0.42), accentMat);
+            wing.position.set(0, 1.36, 2.04);
+            wing.rotation.x = 0.18;
+            wing.castShadow = true;
+            [-0.68, 0.68].forEach(sx => {
+              const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.22), darkMat);
+              leg.position.set(sx, 1.18, 2.02);
+              group.add(leg);
+            });
+
+            group.add(body, cabin, scoop, wing);
+          }
+
+          const headlightMat = new THREE.MeshBasicMaterial({
+            color: this.isNight ? 0xffffff : 0xfff59d
+          });
+          [-0.68, 0.68].forEach(xPos => {
+            const h = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.12), headlightMat);
+            h.position.set(xPos, headY, headZ);
+            group.add(h);
+          });
+
+          const headlightBeams = new THREE.Group();
+          const beamGeo = new THREE.ConeGeometry(1.55, 11.5, 14, 1, true);
+          beamGeo.rotateX(Math.PI / 2);
+          const beamMat = new THREE.MeshBasicMaterial({
+            color: 0xfff6cc,
+            transparent: true,
+            opacity: 0.2,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide
+          });
+          [-0.68, 0.68].forEach(xPos => {
+            const b = new THREE.Mesh(beamGeo, beamMat);
+            b.position.set(xPos, headY - 0.12, headZ - 5.6);
+            b.rotation.x = 0.05;
+            headlightBeams.add(b);
+          });
+          headlightBeams.visible = this.isNight;
+          group.add(headlightBeams);
+
+          const taillightMat = new THREE.MeshBasicMaterial({ color: 0x5d1515 });
+          [-0.72, 0.72].forEach(xPos => {
+            const t = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.2, 0.1), taillightMat);
+            t.position.set(xPos, tailY, tailZ);
+            group.add(t);
+          });
+
+          const nitroFlames = new THREE.Group();
+          const outerGeo = new THREE.ConeGeometry(0.28, 1.55, 8);
+          outerGeo.rotateX(Math.PI / 2);
+          const outerMat = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.88 });
+          const innerGeo = new THREE.ConeGeometry(0.14, 0.95, 8);
+          innerGeo.rotateX(Math.PI / 2);
+          const innerMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 });
+          [-0.55, 0.55].forEach(xPos => {
+            const o = new THREE.Mesh(outerGeo, outerMat);
+            o.position.set(xPos, flameY, flameZ);
+            const inn = new THREE.Mesh(innerGeo, innerMat);
+            inn.position.set(xPos, flameY, flameZ - 0.3);
+            nitroFlames.add(o, inn);
+          });
+          nitroFlames.visible = false;
+          group.add(nitroFlames);
+
+          const wheelGeo = new THREE.CylinderGeometry(wheelRadius, wheelRadius, wheelWidth, 14);
+          wheelGeo.rotateZ(Math.PI / 2);
+          const wheelMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+          const wheels = [
+            [-wheelX, wheelRadius, wheelFrontZ],
+            [wheelX, wheelRadius, wheelFrontZ],
+            [-wheelX, wheelRadius, wheelRearZ],
+            [wheelX, wheelRadius, wheelRearZ]
+          ].map(([wx, wy, wz]) => {
+            const w = new THREE.Mesh(wheelGeo, wheelMat);
+            w.position.set(wx, wy, wz);
+            w.castShadow = true;
+            group.add(w);
+            return w;
+          });
+
+          const nameSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: this.createNameTexture(car.name), transparent: true })
+          );
+          nameSprite.position.set(0, nameY, 0);
+          nameSprite.scale.set(3.8, 0.95, 1);
+          group.add(nameSprite);
+
+          const mode = CAMERA_MODES[this.cameraModeIndex] || CAMERA_MODES[0];
+          const cameraTarget = new THREE.Object3D();
+          cameraTarget.position.set(0, mode.pos.y, mode.pos.z);
+          group.add(cameraTarget);
+
+          group.userData = {
+            wheels,
+            cameraTarget,
+            nameSprite,
+            nitroFlames,
+            bodyMat,
+            headlightMat,
+            headlightBeams,
+            taillightMat,
+            roofLightMat,
+            rearWheelX: wheelX,
+            rearWheelZ: wheelRearZ,
+            currentColor: car.color,
+            currentName: car.name,
+            currentType: type
+          };
+          return group;
+        }
+
+        // ============================================================
+        // الجسيمات: الدخان، آثار الإطارات، والشرارات
+        // ============================================================
+        initSmokeSystem() {
+          const c = document.createElement("canvas");
+          c.width = 64;
+          c.height = 64;
+          const ctx = c.getContext("2d");
+          const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+          g.addColorStop(0, "rgba(240,244,248,0.92)");
+          g.addColorStop(0.5, "rgba(210,218,226,0.45)");
+          g.addColorStop(1, "rgba(190,200,210,0)");
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, 64, 64);
+
+          const tex = new THREE.CanvasTexture(c);
+          for (let i = 0; i < 64; i++) {
+            const sprite = new THREE.Sprite(
+              new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false })
+            );
+            sprite.visible = false;
+            this.scene.add(sprite);
+            this.smokePool.push({
+              sprite,
+              active: false,
+              vx: 0,
+              vy: 0,
+              vz: 0,
+              life: 0,
+              maxLife: 0.5,
+              startScale: 0.5,
+              endScale: 2,
+              baseOpacity: 0.5
+            });
+          }
+        }
+
+        spawnSmokePuff(pos, intensity) {
+          const p = this.smokePool.find(item => !item.active);
+          if (!p) return;
+          p.active = true;
+          p.life = 0;
+          p.maxLife = 0.42 + Math.random() * 0.25;
+          p.startScale = 0.48 + intensity * 0.28;
+          p.endScale = 1.6 + intensity * 0.9;
+          p.baseOpacity = (this.isNight ? 0.34 : 0.52) * (0.55 + intensity * 0.45);
+          p.vx = (Math.random() - 0.5) * 1.4;
+          p.vy = 0.75 + Math.random() * 0.65;
+          p.vz = (Math.random() - 0.5) * 1.4;
+          p.sprite.position.copy(pos);
+          p.sprite.scale.set(p.startScale, p.startScale, 1);
+          p.sprite.material.opacity = p.baseOpacity;
+          p.sprite.visible = true;
+        }
+
+        emitCarDriftSmoke(id, mesh, intensity, nowPerf) {
+          const last = this.lastSmokeSpawnTime.get(id) || 0;
+          if (nowPerf - last < 72 - intensity * 34) return;
+          this.lastSmokeSpawnTime.set(id, nowPerf);
+
+          mesh.updateMatrixWorld(true);
+          const wx = mesh.userData.rearWheelX || 1.15;
+          const wz = (mesh.userData.rearWheelZ || 1.35) + 0.1;
+          [new THREE.Vector3(-wx, 0.22, wz), new THREE.Vector3(wx, 0.22, wz)].forEach(off => {
+            mesh.localToWorld(off);
+            this.spawnSmokePuff(off, intensity);
+          });
+        }
+
+        updateSmokeParticles(dt) {
+          for (const p of this.smokePool) {
+            if (!p.active) continue;
+            p.life += dt;
+            const prog = p.life / p.maxLife;
+            if (prog >= 1) {
+              p.active = false;
+              p.sprite.visible = false;
+              continue;
+            }
+            p.sprite.position.x += p.vx * dt;
+            p.sprite.position.y += p.vy * dt;
+            p.sprite.position.z += p.vz * dt;
+            p.vx *= 0.94;
+            p.vz *= 0.94;
+            const s = p.startScale + (p.endScale - p.startScale) * prog;
+            p.sprite.scale.set(s, s, 1);
+            p.sprite.material.opacity = p.baseOpacity * (1 - prog);
+          }
+        }
+
+        initSkidMarkSystem() {
+          const geo = new THREE.PlaneGeometry(1, 1);
+          geo.rotateX(-Math.PI / 2);
+          for (let i = 0; i < 220; i++) {
+            const mesh = new THREE.Mesh(
+              geo,
+              new THREE.MeshBasicMaterial({
+                color: 0x0b0b0b,
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -1,
+                polygonOffsetUnits: -1
+              })
+            );
+            mesh.visible = false;
+            this.scene.add(mesh);
+            this.skidPool.push({ mesh, active: false, life: 0, maxLife: 5.5, baseOpacity: 0.55 });
+          }
+        }
+
+        spawnSkidSegment(startPos, endPos, intensity) {
+          const dx = endPos.x - startPos.x;
+          const dz = endPos.z - startPos.z;
+          const len = Math.hypot(dx, dz);
+          if (len < 0.35 || len > 4.5) return;
+
+          const item = this.skidPool[this.skidCursor];
+          this.skidCursor = (this.skidCursor + 1) % this.skidPool.length;
+          item.active = true;
+          item.life = 0;
+          item.maxLife = 4.8 + intensity * 1.4;
+          item.baseOpacity = (this.isNight ? 0.45 : 0.62) * (0.55 + intensity * 0.45);
+          item.mesh.position.set((startPos.x + endPos.x) * 0.5, 0.052, (startPos.z + endPos.z) * 0.5);
+          item.mesh.rotation.y = Math.atan2(dx, dz);
+          item.mesh.scale.set(0.34, 1, len + 0.08);
+          item.mesh.material.opacity = item.baseOpacity;
+          item.mesh.visible = true;
+        }
+
+        emitCarSkidMarks(id, carMesh, intensity) {
+          carMesh.updateMatrixWorld(true);
+          const wx = carMesh.userData.rearWheelX || 1.15;
+          const wz = carMesh.userData.rearWheelZ || 1.35;
+          const l = new THREE.Vector3(-wx, 0.052, wz);
+          const r = new THREE.Vector3(wx, 0.052, wz);
+          carMesh.localToWorld(l);
+          carMesh.localToWorld(r);
+
+          const prev = this.lastSkidWheelPos.get(id);
+          if (!prev) {
+            this.lastSkidWheelPos.set(id, { l, r });
+            return;
+          }
+          const ld = Math.hypot(l.x - prev.l.x, l.z - prev.l.z);
+          const rd = Math.hypot(r.x - prev.r.x, r.z - prev.r.z);
+          if (ld > 4.5 || rd > 4.5) {
+            this.lastSkidWheelPos.set(id, { l, r });
+            return;
+          }
+          if (ld >= 0.35 || rd >= 0.35) {
+            this.spawnSkidSegment(prev.l, l, intensity);
+            this.spawnSkidSegment(prev.r, r, intensity);
+            prev.l.copy(l);
+            prev.r.copy(r);
+          }
+        }
+
+        updateSkidMarks(dt) {
+          for (const item of this.skidPool) {
+            if (!item.active) continue;
+            item.life += dt;
+            const prog = item.life / item.maxLife;
+            if (prog >= 1) {
+              item.active = false;
+              item.mesh.visible = false;
+              continue;
+            }
+            const fade = prog < 0.5 ? 1 : 1 - (prog - 0.5) / 0.5;
+            item.mesh.material.opacity = item.baseOpacity * fade;
+          }
+        }
+
+        clearSkidMarks() {
+          this.lastSkidWheelPos.clear();
+          for (const item of this.skidPool) {
+            item.active = false;
+            item.mesh.visible = false;
+          }
+        }
+
+        initSparkSystem() {
+          const geo = new THREE.BoxGeometry(0.07, 0.07, 0.42);
+          const colors = [0xfff3b0, 0xffd54f, 0xff9100, 0xff5722];
+          for (let i = 0; i < 96; i++) {
+            const mesh = new THREE.Mesh(
+              geo,
+              new THREE.MeshBasicMaterial({
+                color: colors[i % colors.length],
+                transparent: true,
+                opacity: 0,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+              })
+            );
+            mesh.visible = false;
+            this.scene.add(mesh);
+            this.sparkPool.push({ mesh, active: false, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.4 });
+          }
+        }
+
+        spawnSparks(x, y, z, intensity = 0.6, count = 14, nx = 0, nz = 0) {
+          const clamped = Math.max(0.2, Math.min(1, intensity));
+          const total = Math.max(6, Math.min(28, count));
+          for (let i = 0; i < total; i++) {
+            const s = this.sparkPool[this.sparkCursor];
+            this.sparkCursor = (this.sparkCursor + 1) % this.sparkPool.length;
+            const a = Math.random() * Math.PI * 2;
+            const hs = (2.6 + Math.random() * 6.8) * (0.65 + clamped * 0.75);
+            s.active = true;
+            s.life = 0;
+            s.maxLife = 0.26 + Math.random() * 0.28;
+            s.vx = Math.cos(a) * hs + nx * (3.2 + Math.random() * 3.5);
+            s.vy = 2.6 + Math.random() * (4.6 + clamped * 3.8);
+            s.vz = Math.sin(a) * hs + nz * (3.2 + Math.random() * 3.5);
+            s.mesh.position.set(
+              x + (Math.random() - 0.5) * 0.45,
+              y + (Math.random() - 0.5) * 0.25,
+              z + (Math.random() - 0.5) * 0.45
+            );
+            s.mesh.material.opacity = 1;
+            s.mesh.visible = true;
+          }
+        }
+
+        updateSparks(dt) {
+          for (const s of this.sparkPool) {
+            if (!s.active) continue;
+            s.life += dt;
+            const prog = s.life / s.maxLife;
+            if (prog >= 1) {
+              s.active = false;
+              s.mesh.visible = false;
+              continue;
+            }
+            s.vy -= 18.5 * dt;
+            s.mesh.position.x += s.vx * dt;
+            s.mesh.position.y += s.vy * dt;
+            s.mesh.position.z += s.vz * dt;
+            if (s.mesh.position.y < 0.08) {
+              s.mesh.position.y = 0.08;
+              s.vy = Math.abs(s.vy) * 0.36;
+              s.vx *= 0.78;
+              s.vz *= 0.78;
+            }
+            this.sparkLookTarget.set(s.mesh.position.x + s.vx, s.mesh.position.y + s.vy, s.mesh.position.z + s.vz);
+            s.mesh.lookAt(this.sparkLookTarget);
+            const fade = 1 - prog;
+            s.mesh.scale.set(fade, fade, Math.max(0.35, Math.min(1.6, Math.hypot(s.vx, s.vy, s.vz) * 0.14)));
+            s.mesh.material.opacity = fade;
+          }
+        }
+
+        // ============================================================
+        // بناء الواجهة (HUD، شارة المركز، الكراج، الخريطة، الإيقاف، النتائج)
+        // ============================================================
+        formatTime(ms) {
+          if (ms === null || ms === undefined) return "--:--.--";
+          const csTotal = Math.floor(Math.max(0, ms) / 10);
+          const cs = csTotal % 100;
+          const secTotal = Math.floor(csTotal / 100);
+          const sec = secTotal % 60;
+          const min = Math.floor(secTotal / 60);
+          return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}.${String(cs).padStart(2, "0")}`;
+        }
+
+        showToast(message, accent = "#4caf50") {
+          if (!this.toastEl) return;
+          this.toastEl.textContent = message;
+          this.toastEl.style.borderColor = accent;
+          this.toastEl.style.opacity = "1";
+          this.toastEl.style.transform = "translateX(-50%) translateY(0)";
+          if (this.toastTimer) clearTimeout(this.toastTimer);
+          this.toastTimer = setTimeout(() => {
+            this.toastEl.style.opacity = "0";
+            this.toastEl.style.transform = "translateX(-50%) translateY(-10px)";
+          }, 2400);
+        }
+
+        buildHUD() {
+          const root = document.createElement("div");
+          Object.assign(root.style, {
+            position: "fixed",
+            top: "14px",
+            left: "14px",
+            right: "14px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            gap: "12px",
+            zIndex: "20",
+            pointerEvents: "none",
+            direction: "ltr"
+          });
+
+          const leftCol = document.createElement("div");
+          Object.assign(leftCol.style, { display: "flex", flexDirection: "column", gap: "7px", alignItems: "flex-start" });
+
+          const nameBox = document.createElement("form");
+          Object.assign(nameBox.style, {
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            background: "rgba(0,0,0,0.55)",
+            padding: "6px 8px",
+            borderRadius: "12px",
+            border: "1px solid rgba(255,255,255,0.2)",
+            backdropFilter: "blur(6px)",
+            pointerEvents: "auto"
+          });
+
+          this.colorInput = document.createElement("input");
+          this.colorInput.type = "color";
+          this.colorInput.value = this.playerCar.color;
+          Object.assign(this.colorInput.style, {
+            width: "30px",
+            height: "30px",
+            border: "2px solid rgba(255,255,255,0.35)",
+            borderRadius: "8px",
+            background: "transparent",
+            cursor: "pointer",
+            touchAction: "auto"
+          });
+          this.colorInput.addEventListener("input", () => {
+            this.playerCar.color = this.colorInput.value.toLowerCase();
+          });
+          this.colorInput.addEventListener("change", () => {
+            localStorage.setItem("offlineCarColor", this.playerCar.color);
+            this.showToast("تم تغيير لون سيارتك!", this.playerCar.color);
+            this.colorInput.blur();
+          });
+
+          this.nameInput = document.createElement("input");
+          this.nameInput.type = "text";
+          this.nameInput.maxLength = 16;
+          this.nameInput.value = this.playerCar.name;
+          Object.assign(this.nameInput.style, {
+            width: "96px",
+            background: "rgba(255,255,255,0.14)",
+            color: "#fff",
+            border: "none",
+            borderRadius: "8px",
+            padding: "6px 8px",
+            fontSize: "13px",
+            outline: "none",
+            userSelect: "text",
+            touchAction: "auto"
+          });
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "submit";
+          saveBtn.textContent = "حفظ";
+          Object.assign(saveBtn.style, {
+            background: "#2196f3",
+            color: "#fff",
+            border: "none",
+            borderRadius: "8px",
+            padding: "6px 10px",
+            fontSize: "13px",
+            fontWeight: "700",
+            cursor: "pointer"
+          });
+
+          nameBox.addEventListener("submit", e => {
+            e.preventDefault();
+            const val = this.nameInput.value.trim().slice(0, 16);
+            if (val) {
+              this.playerCar.name = val;
+              localStorage.setItem("offlineCarName", val);
+              this.showToast(`تم تحديث الاسم إلى: ${val}`, "#29b6f6");
+            }
+            this.nameInput.blur();
+          });
+          nameBox.append(this.colorInput, this.nameInput, saveBtn);
+
+          const raceBox = document.createElement("div");
+          Object.assign(raceBox.style, {
+            minWidth: "184px",
+            background: "rgba(0,0,0,0.58)",
+            color: "#fff",
+            padding: "9px 12px",
+            borderRadius: "12px",
+            border: "1px solid rgba(255,255,255,0.2)",
+            backdropFilter: "blur(6px)",
+            fontSize: "13px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+            direction: "rtl"
+          });
+
+          const addRow = (lbl, val, col = "#fff") => {
+            const row = document.createElement("div");
+            Object.assign(row.style, { display: "flex", justifyContent: "space-between", gap: "10px" });
+            const l = document.createElement("span");
+            l.textContent = lbl;
+            l.style.opacity = "0.82";
+            const v = document.createElement("span");
+            v.textContent = val;
+            Object.assign(v.style, { fontWeight: "700", color: col, fontVariantNumeric: "tabular-nums", direction: "ltr" });
+            row.append(l, v);
+            raceBox.appendChild(row);
+            return v;
+          };
+
+          this.lapsValue = addRow("اللفات:", "0", "#81c784");
+          this.cpValue = addRow("التفتيش:", "0 / 3", "#90caf9");
+          this.timerValue = addRow("الوقت:", "00:00.00", "#ffffff");
+          this.bestLapValue = addRow("قياسي الحلبة:", this.formatTime(this.getCurrentTrackBestLap()), "#ffd54f");
+          this.winsValue = addRow("انتصاراتك:", String(this.totalWins), "#ce93d8");
+
+          this.startRaceBtn = document.createElement("button");
+          this.startRaceBtn.type = "button";
+          this.startRaceBtn.textContent = `🏁 بدء سباق (${RACE_TOTAL_LAPS} لفات)`;
+          Object.assign(this.startRaceBtn.style, {
+            width: "184px",
+            background: "linear-gradient(135deg, #ff6f00, #f50057)",
+            color: "#fff",
+            border: "1px solid rgba(255,255,255,0.3)",
+            borderRadius: "12px",
+            padding: "9px 12px",
+            fontSize: "13px",
+            fontWeight: "700",
+            cursor: "pointer",
+            pointerEvents: "auto",
+            direction: "rtl",
+            boxShadow: "0 4px 12px rgba(0,0,0,0.3)"
+          });
+          this.startRaceBtn.addEventListener("click", () => {
+            this.startRace();
+            this.startRaceBtn.blur();
+          });
+
+          const sideBtnStyle = {
+            width: "184px",
+            background: "rgba(0,0,0,0.58)",
+            color: "#fff",
+            border: "1px solid rgba(255,255,255,0.22)",
+            borderRadius: "10px",
+            padding: "7px 8px",
+            fontSize: "12px",
+            fontWeight: "700",
+            cursor: "pointer",
+            pointerEvents: "auto",
+            backdropFilter: "blur(6px)",
+            direction: "rtl"
+          };
+
+          this.trackBtn = document.createElement("button");
+          this.trackBtn.type = "button";
+          Object.assign(this.trackBtn.style, sideBtnStyle, {
+            color: "#80d8ff",
+            borderColor: "rgba(128,216,255,0.55)"
+          });
+          this.trackBtn.addEventListener("click", () => {
+            this.cycleTrack();
+            this.trackBtn.blur();
+          });
+
+          this.garageBtn = document.createElement("button");
+          this.garageBtn.type = "button";
+          Object.assign(this.garageBtn.style, sideBtnStyle, {
+            color: "#a5d6a7",
+            borderColor: "rgba(129,199,132,0.55)"
+          });
+          this.garageBtn.addEventListener("click", () => {
+            this.toggleGarage(true);
+            this.garageBtn.blur();
+          });
+
+          this.diffBtn = document.createElement("button");
+          this.diffBtn.type = "button";
+          Object.assign(this.diffBtn.style, sideBtnStyle);
+          this.diffBtn.addEventListener("click", () => {
+            this.cycleDifficulty();
+            this.diffBtn.blur();
+          });
+
+          this.gamepadMapBtn = document.createElement("button");
+          this.gamepadMapBtn.type = "button";
+          Object.assign(this.gamepadMapBtn.style, sideBtnStyle);
+          this.gamepadMapBtn.addEventListener("click", () => {
+            this.toggleGamepadMapping();
+            this.gamepadMapBtn.blur();
+          });
+
+          // زر تثبيت التطبيق PWA (يظهر تلقائياً عند توفر beforeinstallprompt)
+          this.installAppBtn = document.createElement("button");
+          this.installAppBtn.type = "button";
+          this.installAppBtn.textContent = "📲 تثبيت التطبيق";
+          this.installAppBtn.title = "تثبيت اللعبة على الشاشة الرئيسية للعمل بدون إنترنت";
+          Object.assign(this.installAppBtn.style, sideBtnStyle, {
+            display: "none",
+            background: "linear-gradient(135deg, #00c853, #0091ea)",
+            color: "#ffffff",
+            borderColor: "rgba(255,255,255,0.4)",
+            boxShadow: "0 4px 12px rgba(0, 145, 234, 0.35)"
+          });
+          this.installAppBtn.addEventListener("click", () => {
+            this.promptInstallApp();
+            this.installAppBtn.blur();
+          });
+
+          leftCol.append(
+            nameBox,
+            raceBox,
+            this.startRaceBtn,
+            this.trackBtn,
+            this.garageBtn,
+            this.diffBtn,
+            this.gamepadMapBtn,
+            this.installAppBtn
+          );
+
+          const rightCol = document.createElement("div");
+          Object.assign(rightCol.style, { display: "flex", flexDirection: "column", gap: "8px", alignItems: "flex-end" });
+
+          const rightTop = document.createElement("div");
+          Object.assign(rightTop.style, { display: "flex", alignItems: "stretch", gap: "8px" });
+
+          const quickCol = document.createElement("div");
+          Object.assign(quickCol.style, { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5px" });
+
+          const makeIconBtn = (text, title, onClick) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = text;
+            b.title = title;
+            Object.assign(b.style, {
+              width: "38px",
+              height: "38px",
+              background: "rgba(0,0,0,0.58)",
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.2)",
+              borderRadius: "10px",
+              backdropFilter: "blur(6px)",
+              fontSize: "16px",
+              cursor: "pointer",
+              pointerEvents: "auto",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            });
+            b.addEventListener("click", () => {
+              onClick();
+              b.blur();
+            });
+            return b;
+          };
+
+          this.cameraBtn = makeIconBtn("🎥", "تبديل الكاميرا (C)", () => this.cycleCameraMode());
+          this.dayNightBtn = makeIconBtn(this.isNight ? "☀️" : "🌙", "ليل / نهار", () => this.toggleDayNight());
+          this.muteBtn = makeIconBtn(this.sound.muted ? "🔇" : "🔊", "الصوت", () => {
+            this.muteBtn.textContent = this.sound.toggleMute() ? "🔇" : "🔊";
+          });
+          this.pauseBtn = makeIconBtn("⏸", "إيقاف مؤقت (P)", () => this.togglePause());
+
+          quickCol.append(this.cameraBtn, this.dayNightBtn, this.muteBtn, this.pauseBtn);
+
+          const speedBox = document.createElement("div");
+          Object.assign(speedBox.style, {
+            minWidth: "152px",
+            background: "rgba(0,0,0,0.58)",
+            color: "#fff",
+            padding: "8px 14px",
+            borderRadius: "12px",
+            border: "1px solid rgba(255,255,255,0.2)",
+            backdropFilter: "blur(6px)",
+            textAlign: "right"
+          });
+
+          const topRow = document.createElement("div");
+          Object.assign(topRow.style, { display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "8px" });
+          this.gearLabel = document.createElement("span");
+          this.gearLabel.textContent = "N";
+          Object.assign(this.gearLabel.style, { fontSize: "13px", fontWeight: "700", color: "#90caf9" });
+          this.speedValue = document.createElement("span");
+          this.speedValue.textContent = "0";
+          Object.assign(this.speedValue.style, { fontSize: "26px", fontWeight: "800", lineHeight: "1" });
+          const unit = document.createElement("span");
+          unit.textContent = "km/h";
+          unit.style.fontSize = "11px";
+          unit.style.opacity = "0.8";
+          topRow.append(this.gearLabel, this.speedValue, unit);
+
+          const barBg = document.createElement("div");
+          Object.assign(barBg.style, { width: "100%", height: "6px", marginTop: "6px", borderRadius: "99px", background: "rgba(255,255,255,0.2)", overflow: "hidden" });
+          this.speedBar = document.createElement("div");
+          Object.assign(this.speedBar.style, { width: "0%", height: "100%", borderRadius: "99px", background: "#4caf50", transition: "width 0.08s linear" });
+          barBg.appendChild(this.speedBar);
+
+          const nitroRow = document.createElement("div");
+          Object.assign(nitroRow.style, { display: "flex", justifyContent: "space-between", marginTop: "8px", fontSize: "11px", direction: "rtl" });
+          const nLbl = document.createElement("span");
+          nLbl.textContent = "⚡ نيترو (Shift)";
+          nLbl.style.color = "#80d8ff";
+          nLbl.style.fontWeight = "700";
+          this.nitroPctLabel = document.createElement("span");
+          this.nitroPctLabel.textContent = "100%";
+          Object.assign(this.nitroPctLabel.style, { fontWeight: "700", direction: "ltr", fontVariantNumeric: "tabular-nums" });
+          nitroRow.append(nLbl, this.nitroPctLabel);
+
+          const nBg = document.createElement("div");
+          Object.assign(nBg.style, { width: "100%", height: "7px", marginTop: "4px", borderRadius: "99px", background: "rgba(255,255,255,0.18)", overflow: "hidden" });
+          this.nitroBar = document.createElement("div");
+          Object.assign(this.nitroBar.style, {
+            width: "100%",
+            height: "100%",
+            borderRadius: "99px",
+            background: "linear-gradient(90deg, #00b0ff, #00e5ff)",
+            transition: "width 0.06s linear"
+          });
+          nBg.appendChild(this.nitroBar);
+
+          speedBox.append(topRow, barBg, nitroRow, nBg);
+          rightTop.append(quickCol, speedBox);
+
+          const lbBox = document.createElement("div");
+          Object.assign(lbBox.style, {
+            width: "242px",
+            maxWidth: "46vw",
+            background: "rgba(0,0,0,0.6)",
+            color: "#fff",
+            padding: "9px 11px",
+            borderRadius: "12px",
+            border: "1px solid rgba(255,255,255,0.2)",
+            backdropFilter: "blur(6px)",
+            fontSize: "12px",
+            direction: "rtl",
+            pointerEvents: "auto"
+          });
+
+          const lbHead = document.createElement("div");
+          Object.assign(lbHead.style, { display: "flex", justifyContent: "space-between", alignItems: "center" });
+          this.lbTitle = document.createElement("span");
+          this.lbTitle.textContent = "الترتيب (4)";
+          Object.assign(this.lbTitle.style, { fontWeight: "700", fontSize: "13px", color: "#ffd54f" });
+
+          const lbToggle = document.createElement("button");
+          lbToggle.type = "button";
+          lbToggle.textContent = "−";
+          Object.assign(lbToggle.style, {
+            width: "22px",
+            height: "22px",
+            borderRadius: "6px",
+            border: "1px solid rgba(255,255,255,0.25)",
+            background: "rgba(255,255,255,0.12)",
+            color: "#fff",
+            cursor: "pointer"
+          });
+          lbToggle.addEventListener("click", () => {
+            this.leaderboardCollapsed = !this.leaderboardCollapsed;
+            this.lbContent.style.display = this.leaderboardCollapsed ? "none" : "block";
+            lbToggle.textContent = this.leaderboardCollapsed ? "+" : "−";
+          });
+          lbHead.append(this.lbTitle, lbToggle);
+
+          this.lbContent = document.createElement("div");
+          this.lbContent.style.marginTop = "7px";
+          this.lbList = document.createElement("div");
+          Object.assign(this.lbList.style, { display: "flex", flexDirection: "column", gap: "3px" });
+          this.lbContent.appendChild(this.lbList);
+          lbBox.append(lbHead, this.lbContent);
+
+          rightCol.append(rightTop, lbBox);
+          root.append(leftCol, rightCol);
+          document.body.appendChild(root);
+
+          // شارة المركز الحالي بخط كبير أعلى منتصف الشاشة
+          this.rankBadgeEl = document.createElement("div");
+          this.rankBadgeEl.id = "rank-badge";
+          Object.assign(this.rankBadgeEl.style, {
+            position: "fixed",
+            top: "14px",
+            left: "50%",
+            transform: "translateX(-50%) scale(1)",
+            zIndex: "21",
+            pointerEvents: "none",
+            display: "flex",
+            alignItems: "baseline",
+            gap: "8px",
+            padding: "6px 18px",
+            borderRadius: "16px",
+            background: "rgba(0, 0, 0, 0.62)",
+            border: "2px solid #ffd54f",
+            backdropFilter: "blur(8px)",
+            boxShadow: "0 6px 20px rgba(0, 0, 0, 0.38)",
+            direction: "rtl",
+            transition: "transform 0.16s ease-out, border-color 0.2s ease"
+          });
+
+          this.rankNumEl = document.createElement("span");
+          this.rankNumEl.textContent = "1";
+          Object.assign(this.rankNumEl.style, {
+            fontSize: "40px",
+            fontWeight: "900",
+            lineHeight: "1",
+            color: "#ffd54f",
+            textShadow: "0 2px 10px rgba(0,0,0,0.55)",
+            fontVariantNumeric: "tabular-nums"
+          });
+
+          const rankMeta = document.createElement("div");
+          Object.assign(rankMeta.style, {
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            lineHeight: "1.15"
+          });
+
+          this.rankTextEl = document.createElement("span");
+          this.rankTextEl.textContent = "الأول 🥇";
+          Object.assign(this.rankTextEl.style, {
+            fontSize: "15px",
+            fontWeight: "800",
+            color: "#ffffff"
+          });
+
+          this.rankSubEl = document.createElement("span");
+          this.rankSubEl.textContent = `من ${this.cars.length} متسابقين`;
+          Object.assign(this.rankSubEl.style, {
+            fontSize: "11px",
+            color: "rgba(255,255,255,0.75)",
+            fontWeight: "600"
+          });
+
+          rankMeta.append(this.rankTextEl, this.rankSubEl);
+          this.rankBadgeEl.append(this.rankNumEl, rankMeta);
+          document.body.appendChild(this.rankBadgeEl);
+
+          // الإشعارات العلوية أسفل شارة المركز
+          this.toastEl = document.createElement("div");
+          Object.assign(this.toastEl.style, {
+            position: "fixed",
+            top: "92px",
+            left: "50%",
+            transform: "translateX(-50%) translateY(-10px)",
+            background: "rgba(0,0,0,0.8)",
+            color: "#fff",
+            padding: "8px 18px",
+            borderRadius: "999px",
+            border: "2px solid #4caf50",
+            fontSize: "14px",
+            fontWeight: "700",
+            direction: "rtl",
+            zIndex: "25",
+            pointerEvents: "none",
+            opacity: "0",
+            transition: "opacity 0.25s ease, transform 0.25s ease",
+            whiteSpace: "nowrap"
+          });
+          document.body.appendChild(this.toastEl);
+
+          this.countdownEl = document.createElement("div");
+          Object.assign(this.countdownEl.style, {
+            position: "fixed",
+            top: "42%",
+            left: "50%",
+            transform: "translate(-50%,-50%) scale(1)",
+            display: "none",
+            flexDirection: "column",
+            alignItems: "center",
+            padding: "18px 36px",
+            borderRadius: "22px",
+            background: "rgba(0,0,0,0.68)",
+            border: "2px solid rgba(255,255,255,0.25)",
+            backdropFilter: "blur(6px)",
+            direction: "rtl",
+            zIndex: "30",
+            pointerEvents: "none",
+            transition: "transform 0.16s ease-out"
+          });
+          this.countdownMain = document.createElement("div");
+          Object.assign(this.countdownMain.style, { fontSize: "78px", fontWeight: "900", lineHeight: "1" });
+          this.countdownSub = document.createElement("div");
+          Object.assign(this.countdownSub.style, { fontSize: "15px", fontWeight: "700", color: "#fff" });
+          this.countdownEl.append(this.countdownMain, this.countdownSub);
+          document.body.appendChild(this.countdownEl);
+        }
+
+        buildGarageModal() {
+          this.garageOverlay = document.createElement("div");
+          Object.assign(this.garageOverlay.style, {
+            position: "fixed",
+            inset: "0",
+            display: "none",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            background: "rgba(0,0,0,0.72)",
+            backdropFilter: "blur(8px)",
+            zIndex: "39",
+            direction: "rtl"
+          });
+
+          const panel = document.createElement("div");
+          Object.assign(panel.style, {
+            width: "min(95vw, 680px)",
+            maxHeight: "90vh",
+            overflowY: "auto",
+            background: "rgba(16,22,33,0.96)",
+            color: "#fff",
+            borderRadius: "20px",
+            border: "1px solid rgba(128,216,255,0.4)",
+            padding: "20px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "14px"
+          });
+
+          const header = document.createElement("div");
+          Object.assign(header.style, { display: "flex", justifyContent: "space-between", alignItems: "center" });
+
+          const title = document.createElement("h2");
+          title.textContent = "🚘 اختر سيارتك من الكراج";
+          title.style.fontSize = "20px";
+          title.style.color = "#80d8ff";
+
+          const closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.textContent = "✕ إغلاق";
+          Object.assign(closeBtn.style, {
+            background: "rgba(255,255,255,0.12)",
+            color: "#fff",
+            border: "1px solid rgba(255,255,255,0.25)",
+            borderRadius: "10px",
+            padding: "6px 12px",
+            fontSize: "13px",
+            fontWeight: "700",
+            cursor: "pointer"
+          });
+          closeBtn.addEventListener("click", () => this.toggleGarage(false));
+          header.append(title, closeBtn);
+
+          this.garageGrid = document.createElement("div");
+          Object.assign(this.garageGrid.style, {
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))",
+            gap: "12px"
+          });
+
+          panel.append(header, this.garageGrid);
+          this.garageOverlay.appendChild(panel);
+          document.body.appendChild(this.garageOverlay);
+        }
+
+        renderGarageCards() {
+          if (!this.garageGrid) return;
+          this.garageGrid.textContent = "";
+
+          const statLabels = [
+            ["speed", "السرعة", "#00e5ff"],
+            ["accel", "التسارع", "#81c784"],
+            ["drift", "الانجراف", "#ffd54f"],
+            ["tough", "الصلابة", "#ff8a65"]
+          ];
+
+          Object.values(CAR_TYPES).forEach(car => {
+            const selected = this.playerCar.carType === car.id;
+            const card = document.createElement("div");
+            Object.assign(card.style, {
+              background: selected ? "rgba(33,150,243,0.22)" : "rgba(255,255,255,0.05)",
+              border: selected ? "2px solid #29b6f6" : "1px solid rgba(255,255,255,0.16)",
+              borderRadius: "14px",
+              padding: "14px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
+              cursor: "pointer"
+            });
+
+            const top = document.createElement("div");
+            Object.assign(top.style, { display: "flex", alignItems: "center", gap: "8px" });
+            const icon = document.createElement("span");
+            icon.textContent = car.icon;
+            icon.style.fontSize = "26px";
+            const name = document.createElement("div");
+            name.textContent = car.label;
+            name.style.fontWeight = "800";
+            name.style.fontSize = "15px";
+            top.append(icon, name);
+
+            const desc = document.createElement("div");
+            desc.textContent = car.desc;
+            Object.assign(desc.style, { fontSize: "12px", opacity: "0.82", lineHeight: "1.45", minHeight: "34px" });
+
+            const barsWrap = document.createElement("div");
+            Object.assign(barsWrap.style, { display: "flex", flexDirection: "column", gap: "5px", marginTop: "4px" });
+
+            statLabels.forEach(([key, lbl, color]) => {
+              const row = document.createElement("div");
+              row.style.fontSize = "11px";
+              const head = document.createElement("div");
+              Object.assign(head.style, { display: "flex", justifyContent: "space-between", marginBottom: "2px" });
+              const l = document.createElement("span");
+              l.textContent = lbl;
+              const v = document.createElement("span");
+              v.textContent = `${car.stats[key]}%`;
+              v.style.direction = "ltr";
+              head.append(l, v);
+
+              const bg = document.createElement("div");
+              Object.assign(bg.style, { height: "5px", borderRadius: "99px", background: "rgba(255,255,255,0.14)", overflow: "hidden" });
+              const fill = document.createElement("div");
+              Object.assign(fill.style, { width: `${car.stats[key]}%`, height: "100%", background: color });
+              bg.appendChild(fill);
+
+              row.append(head, bg);
+              barsWrap.appendChild(row);
+            });
+
+            const pickBtn = document.createElement("button");
+            pickBtn.type = "button";
+            pickBtn.textContent = selected ? "✓ السيارة الحالية" : "اختيار هذه السيارة";
+            Object.assign(pickBtn.style, {
+              marginTop: "6px",
+              padding: "8px",
+              borderRadius: "10px",
+              border: "none",
+              background: selected ? "#00c853" : "#2196f3",
+              color: "#fff",
+              fontWeight: "700",
+              fontSize: "13px",
+              cursor: "pointer"
+            });
+
+            card.addEventListener("click", () => this.selectCarType(car.id));
+            card.append(top, desc, barsWrap, pickBtn);
+            this.garageGrid.appendChild(card);
+          });
+        }
+
+        buildPauseOverlay() {
+          this.pauseOverlay = document.createElement("div");
+          Object.assign(this.pauseOverlay.style, {
+            position: "fixed",
+            inset: "0",
+            display: "none",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.62)",
+            backdropFilter: "blur(7px)",
+            zIndex: "38",
+            direction: "rtl"
+          });
+
+          const card = document.createElement("div");
+          Object.assign(card.style, {
+            width: "min(90vw, 320px)",
+            background: "rgba(18,24,34,0.95)",
+            color: "#fff",
+            borderRadius: "20px",
+            border: "1px solid rgba(255,255,255,0.22)",
+            padding: "22px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+            textAlign: "center"
+          });
+
+          const title = document.createElement("h2");
+          title.textContent = "⏸ اللعبة متوقفة مؤقتاً";
+          title.style.fontSize = "20px";
+          title.style.color = "#80d8ff";
+
+          const makeBtn = (text, bg, fn) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = text;
+            Object.assign(b.style, {
+              background: bg,
+              color: "#fff",
+              border: "none",
+              borderRadius: "12px",
+              padding: "11px",
+              fontSize: "14px",
+              fontWeight: "700",
+              cursor: "pointer"
+            });
+            b.addEventListener("click", fn);
+            return b;
+          };
+
+          card.append(
+            title,
+            makeBtn("▶ متابعة اللعب", "#2196f3", () => this.togglePause(false)),
+            makeBtn("🔄 إعادة السباق", "linear-gradient(135deg,#ff6f00,#f50057)", () => this.startRace()),
+            makeBtn("🛣️ تغيير الحلبة", "rgba(255,255,255,0.14)", () => this.cycleTrack())
+          );
+          this.pauseOverlay.appendChild(card);
+          document.body.appendChild(this.pauseOverlay);
+        }
+
+        buildResultsModal() {
+          this.resultsOverlay = document.createElement("div");
+          Object.assign(this.resultsOverlay.style, {
+            position: "fixed",
+            inset: "0",
+            display: "none",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+            background: "rgba(0,0,0,0.68)",
+            backdropFilter: "blur(8px)",
+            zIndex: "40",
+            direction: "rtl"
+          });
+
+          const card = document.createElement("div");
+          Object.assign(card.style, {
+            width: "min(94vw, 460px)",
+            background: "rgba(18,24,34,0.95)",
+            color: "#fff",
+            borderRadius: "20px",
+            border: "1px solid rgba(255,213,79,0.45)",
+            padding: "20px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "14px"
+          });
+
+          this.resultsTitle = document.createElement("h2");
+          Object.assign(this.resultsTitle.style, { textAlign: "center", fontSize: "21px", color: "#ffd54f" });
+
+          this.resultsList = document.createElement("div");
+          Object.assign(this.resultsList.style, { display: "flex", flexDirection: "column", gap: "6px" });
+
+          const actions = document.createElement("div");
+          Object.assign(actions.style, { display: "flex", gap: "10px" });
+
+          const rematch = document.createElement("button");
+          rematch.type = "button";
+          rematch.textContent = "🔄 سباق جديد";
+          Object.assign(rematch.style, {
+            flex: "1",
+            background: "linear-gradient(135deg,#ff6f00,#f50057)",
+            color: "#fff",
+            border: "none",
+            borderRadius: "12px",
+            padding: "11px",
+            fontSize: "14px",
+            fontWeight: "700",
+            cursor: "pointer"
+          });
+          rematch.addEventListener("click", () => this.startRace());
+
+          const nextTrack = document.createElement("button");
+          nextTrack.type = "button";
+          nextTrack.textContent = "🛣️ الحلبة التالية";
+          Object.assign(nextTrack.style, {
+            flex: "1",
+            background: "#2196f3",
+            color: "#fff",
+            border: "none",
+            borderRadius: "12px",
+            padding: "11px",
+            fontSize: "14px",
+            fontWeight: "700",
+            cursor: "pointer"
+          });
+          nextTrack.addEventListener("click", () => this.cycleTrack());
+
+          const freeBtn = document.createElement("button");
+          freeBtn.type = "button";
+          freeBtn.textContent = "🚗 قيادة حرة";
+          Object.assign(freeBtn.style, {
+            flex: "1",
+            background: "rgba(255,255,255,0.14)",
+            color: "#fff",
+            border: "1px solid rgba(255,255,255,0.25)",
+            borderRadius: "12px",
+            padding: "11px",
+            fontSize: "14px",
+            fontWeight: "700",
+            cursor: "pointer"
+          });
+          freeBtn.addEventListener("click", () => {
+            this.raceState = "free";
+            this.hideResultsModal();
+          });
+
+          actions.append(rematch, nextTrack, freeBtn);
+          card.append(this.resultsTitle, this.resultsList, actions);
+          this.resultsOverlay.appendChild(card);
+          document.body.appendChild(this.resultsOverlay);
+        }
+
+        showResultsModal(results) {
+          const winner = results[0];
+          const iWon = winner && winner.id === "player";
+          this.resultsTitle.textContent = iWon
+            ? `🏆 مبروك! أنت بطل حلبة ${currentTrack.label}`
+            : `🏁 انتهى السباق — الفائز: ${winner.name}`;
+
+          this.resultsList.textContent = "";
+
+          const trackRecRow = document.createElement("div");
+          trackRecRow.textContent = `⭐ الرقم القياسي لحلبة ${currentTrack.label}: ${this.formatTime(this.getCurrentTrackBestLap())}`;
+          Object.assign(trackRecRow.style, {
+            textAlign: "center",
+            fontSize: "13px",
+            fontWeight: "700",
+            color: "#80d8ff",
+            padding: "6px 10px",
+            borderRadius: "10px",
+            background: "rgba(128,216,255,0.12)",
+            border: "1px solid rgba(128,216,255,0.3)"
+          });
+          this.resultsList.appendChild(trackRecRow);
+
+          const medals = ["🥇", "🥈", "🥉", "#4"];
+
+          results.forEach(entry => {
+            const isMe = entry.id === "player";
+            const row = document.createElement("div");
+            Object.assign(row.style, {
+              display: "grid",
+              gridTemplateColumns: "34px 1fr 50px 84px",
+              alignItems: "center",
+              gap: "6px",
+              padding: "8px 10px",
+              borderRadius: "10px",
+              fontSize: "13px",
+              background: isMe ? "rgba(33,150,243,0.28)" : "rgba(255,255,255,0.06)",
+              border: isMe ? "1px solid rgba(144,202,249,0.6)" : "1px solid transparent"
+            });
+
+            const rank = document.createElement("span");
+            rank.textContent = medals[entry.rank - 1] || `#${entry.rank}`;
+            rank.style.fontWeight = "800";
+
+            const pCell = document.createElement("div");
+            Object.assign(pCell.style, { display: "flex", alignItems: "center", gap: "6px" });
+            const dot = document.createElement("span");
+            Object.assign(dot.style, { width: "10px", height: "10px", borderRadius: "50%", background: entry.color });
+            const nm = document.createElement("span");
+            nm.textContent = isMe ? `${entry.name} (أنت)` : entry.name;
+            nm.style.fontWeight = isMe ? "700" : "500";
+            pCell.append(dot, nm);
+
+            const laps = document.createElement("span");
+            laps.textContent = `${Math.min(RACE_TOTAL_LAPS, entry.laps)}/${RACE_TOTAL_LAPS}`;
+            Object.assign(laps.style, { textAlign: "center", direction: "ltr", color: "#81c784", fontWeight: "700" });
+
+            const time = document.createElement("span");
+            time.textContent = entry.finished ? this.formatTime(entry.totalTime) : `تفتيش ${entry.passedCheckpoints}/3`;
+            Object.assign(time.style, {
+              textAlign: "left",
+              direction: entry.finished ? "ltr" : "rtl",
+              color: entry.finished ? "#ffd54f" : "#90a4ae",
+              fontWeight: "700",
+              fontVariantNumeric: "tabular-nums"
+            });
+
+            row.append(rank, pCell, laps, time);
+            this.resultsList.appendChild(row);
+          });
+
+          this.resultsVisible = true;
+          this.resultsOverlay.style.display = "flex";
+        }
+
+        hideResultsModal() {
+          this.resultsVisible = false;
+          this.resultsOverlay.style.display = "none";
+        }
+
+        buildMinimap() {
+          this.minimapWrap = document.createElement("div");
+          Object.assign(this.minimapWrap.style, {
+            position: "fixed",
+            zIndex: "21",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "6px",
+            padding: "8px",
+            borderRadius: "16px",
+            background: "rgba(0,0,0,0.58)",
+            border: "1px solid rgba(255,255,255,0.22)",
+            backdropFilter: "blur(6px)",
+            direction: "rtl",
+            pointerEvents: "auto"
+          });
+
+          const header = document.createElement("div");
+          Object.assign(header.style, { width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "11px", fontWeight: "700" });
+          const title = document.createElement("span");
+          title.textContent = "🗺️ الخريطة";
+          title.style.color = "#80d8ff";
+          const toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.textContent = "−";
+          Object.assign(toggle.style, {
+            width: "20px",
+            height: "20px",
+            borderRadius: "6px",
+            border: "1px solid rgba(255,255,255,0.25)",
+            background: "rgba(255,255,255,0.12)",
+            color: "#fff",
+            cursor: "pointer"
+          });
+          toggle.addEventListener("click", () => {
+            this.minimapCollapsed = !this.minimapCollapsed;
+            this.minimapCanvas.style.display = this.minimapCollapsed ? "none" : "block";
+            toggle.textContent = this.minimapCollapsed ? "+" : "−";
+          });
+
+          this.minimapCanvas = document.createElement("canvas");
+          Object.assign(this.minimapCanvas.style, { display: "block", borderRadius: "50%", border: "2px solid rgba(255,255,255,0.24)" });
+          this.minimapCtx = this.minimapCanvas.getContext("2d");
+
+          header.append(title, toggle);
+          this.minimapWrap.append(header, this.minimapCanvas);
+          document.body.appendChild(this.minimapWrap);
+          this.positionMinimap();
+        }
+
+        positionMinimap() {
+          const isMobile = window.innerWidth <= 768;
+          const size = isMobile ? 112 : 156;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.minimapSize = size;
+          this.minimapCanvas.style.width = `${size}px`;
+          this.minimapCanvas.style.height = `${size}px`;
+          this.minimapCanvas.width = Math.round(size * dpr);
+          this.minimapCanvas.height = Math.round(size * dpr);
+          this.minimapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          if (isMobile) {
+            this.minimapWrap.style.left = "14px";
+            this.minimapWrap.style.right = "auto";
+            this.minimapWrap.style.bottom = this.hasConnectedGamepad ? "16px" : "98px";
+          } else {
+            this.minimapWrap.style.right = "16px";
+            this.minimapWrap.style.left = "auto";
+            this.minimapWrap.style.bottom = "16px";
+          }
+        }
+
+        buildMobileBoostButton() {
+          const container = document.querySelector(".controls");
+          if (!container) return;
+          const old = document.getElementById("btn-boost");
+          if (old) old.remove();
+
+          this.mobileBoostBtn = document.createElement("button");
+          this.mobileBoostBtn.id = "btn-boost";
+          this.mobileBoostBtn.type = "button";
+          this.mobileBoostBtn.textContent = "⚡ نيترو";
+          Object.assign(this.mobileBoostBtn.style, {
+            position: "absolute",
+            right: "20px",
+            bottom: "98px",
+            pointerEvents: "auto",
+            background: "linear-gradient(135deg, rgba(0,176,255,0.78), rgba(41,98,255,0.82))",
+            border: "2px solid rgba(128,216,255,0.85)",
+            boxShadow: "0 0 16px rgba(0,176,255,0.45)",
+            fontSize: "17px",
+            fontWeight: "800",
+            padding: "12px 20px",
+            minWidth: "150px",
+            minHeight: "52px",
+            borderRadius: "14px",
+            direction: "rtl"
+          });
+          container.appendChild(this.mobileBoostBtn);
+        }
+
+        updateMinimap() {
+          if (!this.minimapCtx || this.minimapCollapsed) return;
+          const ctx = this.minimapCtx;
+          const size = this.minimapSize;
+          const half = size / 2;
+          const scale = (half - 6) / 92;
+
+          ctx.clearRect(0, 0, size, size);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(half, half, half - 1, 0, Math.PI * 2);
+          ctx.clip();
+
+          ctx.fillStyle = this.isNight ? "#0d1624" : "#16261d";
+          ctx.fillRect(0, 0, size, size);
+
+          ctx.beginPath();
+          ctx.arc(half, half, this.trainRadius * scale, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(141,110,99,0.55)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          for (let i = 0; i <= 96; i++) {
+            const th = (i / 96) * Math.PI * 2;
+            const r = currentTrack.radiusFn(th) * scale;
+            const px = half + Math.cos(th) * r;
+            const py = half + Math.sin(th) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = "#373e47";
+          ctx.lineWidth = currentTrack.halfW * 2 * scale;
+          ctx.stroke();
+
+          BOOST_PADS.forEach(p => {
+            ctx.beginPath();
+            ctx.arc(half + p.x * scale, half + p.z * scale, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#00e5ff";
+            ctx.fill();
+          });
+
+          TRACK_RAMPS.forEach(r => {
+            ctx.beginPath();
+            ctx.arc(half + r.x * scale, half + r.z * scale, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#ff9100";
+            ctx.fill();
+          });
+
+          const nextCp = this.playerCar.nextCheckpoint;
+          TRACK_GATES.forEach(g => {
+            const gx = half + g.x * scale;
+            const gy = half + g.z * scale;
+            if (g.id === nextCp) {
+              ctx.beginPath();
+              ctx.arc(gx, gy, 4.4, 0, Math.PI * 2);
+              ctx.fillStyle = "#00e676";
+              ctx.fill();
+              ctx.strokeStyle = "#fff";
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+            }
+          });
+
+          for (const car of this.cars) {
+            if (!car.isAI) continue;
+            ctx.beginPath();
+            ctx.arc(half + car.x * scale, half + car.z * scale, 3.8, 0, Math.PI * 2);
+            ctx.fillStyle = car.color;
+            ctx.fill();
+            ctx.strokeStyle = "#fff";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+
+          const myMesh = this.carMeshes.get("player");
+          ctx.save();
+          ctx.translate(half + this.playerCar.x * scale, half + this.playerCar.z * scale);
+          ctx.rotate(-(myMesh ? myMesh.rotation.y : this.playerCar.angle));
+          ctx.beginPath();
+          ctx.moveTo(0, -6.5);
+          ctx.lineTo(4.6, 5.2);
+          ctx.lineTo(0, 2.6);
+          ctx.lineTo(-4.6, 5.2);
+          ctx.closePath();
+          ctx.fillStyle = this.playerCar.color;
+          ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.restore();
+        }
+
+        updateLeaderboard() {
+          const sorted = this.getSortedStandings();
+          this.updateRankBadge(sorted);
+
+          const sig =
+            this.raceState +
+            "|" +
+            sorted.map(c => `${c.id}|${c.name}|${c.color}|${c.laps}|${c.nextCheckpoint}`).join(";");
+          if (sig === this.lastLeaderboardSignature) return;
+          this.lastLeaderboardSignature = sig;
+
+          const official = this.raceState === "racing" || this.raceState === "countdown";
+          this.lbTitle.textContent = official ? "السباق (4)" : "الترتيب (4)";
+          this.lbList.textContent = "";
+
+          const colors = ["#ffd54f", "#e0e0e0", "#ffb74d", "#90a4ae"];
+          sorted.forEach((car, idx) => {
+            const isMe = !car.isAI;
+            const row = document.createElement("div");
+            Object.assign(row.style, {
+              display: "grid",
+              gridTemplateColumns: "20px 1fr 44px",
+              alignItems: "center",
+              gap: "4px",
+              padding: "4px 6px",
+              borderRadius: "7px",
+              background: isMe ? "rgba(33,150,243,0.34)" : "rgba(255,255,255,0.05)",
+              border: isMe ? "1px solid rgba(144,202,249,0.55)" : "1px solid transparent"
+            });
+
+            const r = document.createElement("span");
+            r.textContent = String(idx + 1);
+            r.style.fontWeight = "800";
+            r.style.color = colors[idx];
+
+            const p = document.createElement("div");
+            Object.assign(p.style, { display: "flex", alignItems: "center", gap: "5px", minWidth: "0" });
+            const dot = document.createElement("span");
+            Object.assign(dot.style, { width: "8px", height: "8px", borderRadius: "50%", background: car.color, flexShrink: "0" });
+            const nm = document.createElement("span");
+            nm.textContent = isMe ? `${car.name} (أنت)` : car.name;
+            nm.style.overflow = "hidden";
+            nm.style.textOverflow = "ellipsis";
+            nm.style.whiteSpace = "nowrap";
+            p.append(dot, nm);
+
+            const laps = document.createElement("span");
+            laps.textContent = official ? `${Math.min(RACE_TOTAL_LAPS, car.laps)}/${RACE_TOTAL_LAPS}` : String(car.laps);
+            Object.assign(laps.style, { textAlign: "left", direction: "ltr", color: "#81c784", fontWeight: "700" });
+
+            row.append(r, p, laps);
+            this.lbList.appendChild(row);
+          });
+        }
+
+        updateCountdownUI() {
+          const counting = this.raceState === "countdown";
+          const showGo = !counting && this.simTime < this.goDisplayUntil;
+
+          this.startRaceBtn.disabled = counting;
+          this.startRaceBtn.style.opacity = counting ? "0.6" : "1";
+          this.startRaceBtn.textContent = counting
+            ? "⏳ استعد للانطلاق..."
+            : `🏁 بدء سباق (${RACE_TOTAL_LAPS} لفات)`;
+
+          if (!counting && !showGo) {
+            this.countdownEl.style.display = "none";
+            this.lastCountdownText = "";
+            return;
+          }
+
+          let main = "انطلق!";
+          let sub = `أكمل ${RACE_TOTAL_LAPS} لفات على ${currentTrack.label}`;
+          let col = "#00e676";
+
+          if (counting) {
+            const sec = Math.min(3, Math.ceil(Math.max(1, this.countdownEndTime - this.simTime) / 1000));
+            main = String(sec);
+            sub = "استعد للانطلاق!";
+            col = sec === 3 ? "#ff5252" : sec === 2 ? "#ffab40" : "#ffd740";
+          }
+
+          this.countdownEl.style.display = "flex";
+          if (main !== this.lastCountdownText) {
+            this.lastCountdownText = main;
+            this.countdownMain.textContent = main;
+            this.countdownMain.style.color = col;
+            this.countdownSub.textContent = sub;
+            this.countdownEl.style.borderColor = col;
+            this.sound.playCountdownTick(!counting);
+            this.countdownEl.style.transform = "translate(-50%,-50%) scale(1.22)";
+            requestAnimationFrame(() => {
+              this.countdownEl.style.transform = "translate(-50%,-50%) scale(1)";
+            });
+          }
+        }
+
+        syncCarMeshes(snap = false, nowPerf = performance.now()) {
+          for (const car of this.cars) {
+            let mesh = this.carMeshes.get(car.id);
+            if (mesh && mesh.userData.currentType !== car.carType) {
+              const mat = mesh.userData.nameSprite.material;
+              if (mat.map) mat.map.dispose();
+              mat.dispose();
+              mesh.userData.bodyMat.dispose();
+              this.scene.remove(mesh);
+              this.carMeshes.delete(car.id);
+              this.lastSkidWheelPos.delete(car.id);
+              mesh = null;
+            }
+
+            let snapCar = snap;
+            if (!mesh) {
+              mesh = this.createCarMesh(car);
+              this.scene.add(mesh);
+              this.carMeshes.set(car.id, mesh);
+              snapCar = true;
+            }
+
+            if (mesh.userData.currentColor !== car.color) {
+              mesh.userData.bodyMat.color.set(car.color);
+              mesh.userData.currentColor = car.color;
+            }
+
+            if (mesh.userData.currentName !== car.name) {
+              const mat = mesh.userData.nameSprite.material;
+              if (mat.map) mat.map.dispose();
+              mat.map = this.createNameTexture(car.name);
+              mat.needsUpdate = true;
+              mesh.userData.currentName = car.name;
+            }
+
+            if (snapCar) {
+              mesh.position.set(car.x, car.y, car.z);
+              mesh.rotation.set(car.pitch, car.angle, 0);
+            } else {
+              mesh.position.x += (car.x - mesh.position.x) * 0.35;
+              mesh.position.y += (car.y - mesh.position.y) * 0.35;
+              mesh.position.z += (car.z - mesh.position.z) * 0.35;
+
+              let diff = car.angle - mesh.rotation.y;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              mesh.rotation.y += diff * 0.35;
+              mesh.rotation.x += (car.pitch - mesh.rotation.x) * 0.28;
+            }
+
+            for (const w of mesh.userData.wheels) w.rotation.x -= car.speed * 0.35;
+            this.applyCarLightsState(mesh, Boolean(car.controls.bwd));
+
+            const flames = mesh.userData.nitroFlames;
+            flames.visible = Boolean(car.boosting || car.padBoostTicks > 0);
+            if (flames.visible) {
+              flames.scale.set(0.9 + Math.random() * 0.2, 0.9 + Math.random() * 0.2, 0.85 + Math.random() * 0.55);
+            }
+
+            if (!snapCar && car.driftIntensity > 0.08) {
+              this.emitCarDriftSmoke(car.id, mesh, car.driftIntensity, nowPerf);
+              this.emitCarSkidMarks(car.id, mesh, car.driftIntensity);
+            } else {
+              this.lastSkidWheelPos.delete(car.id);
+            }
+          }
+        }
+
+        // ============================================================
+        // حلقة التحديث والرسم الرئيسية
+        // ============================================================
+        update() {
+          this.pollGamepad();
+
+          const nowPerf = performance.now();
+          const dt = Math.min(0.05, (nowPerf - this.lastFrameTime) / 1000);
+          this.lastFrameTime = nowPerf;
+
+          if (this.isPaused || this.garageVisible) {
+            this.renderer.render(this.scene, this.camera);
+            return;
+          }
+
+          this.simAccumulator += dt;
+          while (this.simAccumulator >= 0.05) {
+            this.stepPhysics();
+            this.simAccumulator -= 0.05;
+          }
+
+          this.syncCarMeshes(false, nowPerf);
+          this.updateCountdownUI();
+
+          const c = this.playerCar;
+          const isBoosting = Boolean(c.boosting || c.padBoostTicks > 0);
+          if (c.boosting && !this.wasBoosting) {
+            this.sound.playNitroIgnite();
+            this.vibrateGamepad(120, 0.35, 0.2);
+          }
+          this.wasBoosting = c.boosting;
+
+          const speedRatio = Math.min(1, Math.abs(c.speed) / c.getSpecs().maxSpeed);
+          this.sound.updateEngine(
+            speedRatio,
+            c.controls.fwd || c.controls.bwd,
+            this.raceState === "countdown",
+            c.speed < -0.01,
+            isBoosting
+          );
+          this.sound.updateNitro(isBoosting);
+          this.sound.updateDrift(c.driftIntensity, speedRatio);
+
+          const kmh = Math.round(Math.abs(c.speed) * 160);
+          const pct = Math.min(100, (kmh / 285) * 100);
+          this.speedValue.textContent = String(kmh);
+          this.speedBar.style.width = `${pct}%`;
+          this.speedBar.style.background = isBoosting
+            ? "#00e5ff"
+            : pct > 62
+              ? "#f44336"
+              : pct > 34
+                ? "#ffeb3b"
+                : "#4caf50";
+
+          this.gearLabel.textContent = isBoosting ? "⚡" : c.speed > 0.01 ? "D" : c.speed < -0.01 ? "R" : "N";
+          this.gearLabel.style.color = isBoosting ? "#00e5ff" : c.speed > 0.01 ? "#81c784" : c.speed < -0.01 ? "#ef9a9a" : "#90caf9";
+
+          const nPct = Math.round(c.nitro);
+          this.nitroPctLabel.textContent = `${nPct}%`;
+          this.nitroBar.style.width = `${nPct}%`;
+          this.nitroBar.style.background = isBoosting
+            ? "linear-gradient(90deg,#ff6d00,#ffea00)"
+            : nPct < 12
+              ? "#78909c"
+              : "linear-gradient(90deg,#00b0ff,#00e5ff)";
+
+          if (this.mobileBoostBtn) {
+            this.mobileBoostBtn.style.opacity = nPct < 12 && !isBoosting ? "0.45" : "1";
+          }
+
+          const passedCps = c.getPassedCheckpoints();
+          const official = this.raceState === "racing" || this.raceState === "countdown";
+          this.lapsValue.textContent = official ? `${Math.min(RACE_TOTAL_LAPS, c.laps)} / ${RACE_TOTAL_LAPS}` : String(c.laps);
+          this.cpValue.textContent = `${passedCps} / 3`;
+          this.timerValue.textContent = c.raceStarted ? this.formatTime(this.simTime - c.lapStartTime) : "00:00.00";
+          this.bestLapValue.textContent = this.formatTime(this.getCurrentTrackBestLap());
+          this.winsValue.textContent = String(this.totalWins);
+
+          if (!this.trackedState) {
+            this.trackedState = { raceStarted: c.raceStarted, laps: c.laps, nextCheckpoint: c.nextCheckpoint, best: c.bestLapTime };
+          } else {
+            if (c.laps > this.trackedState.laps && this.raceState !== "finished") {
+              const brokeTrackRecord = this.justSetTrackRecord;
+              this.justSetTrackRecord = false;
+              const isNewBest = brokeTrackRecord || c.bestLapTime !== this.trackedState.best;
+              this.sound.playLapComplete(isNewBest);
+              this.showToast(
+                brokeTrackRecord
+                  ? `🏆 رقم قياسي جديد لحلبة ${currentTrack.label}: ${this.formatTime(c.lastLapTime)}`
+                  : `اكتملت اللفة ${c.laps} — ${this.formatTime(c.lastLapTime)}`,
+                brokeTrackRecord ? "#ffd54f" : "#00e676"
+              );
+            } else if (c.nextCheckpoint !== this.trackedState.nextCheckpoint) {
+              this.sound.playCheckpoint(passedCps || 3);
+              this.showToast(
+                c.nextCheckpoint === 0 ? "توجه لخط النهاية!" : `نقطة التفتيش ${passedCps} / 3`,
+                "#29b6f6"
+              );
+            }
+            this.trackedState = { raceStarted: c.raceStarted, laps: c.laps, nextCheckpoint: c.nextCheckpoint, best: c.bestLapTime };
+          }
+
+          const pulse = (this.isNight ? 0.34 : 0.24) + Math.sin(nowPerf * 0.006) * 0.1;
+          for (const v of this.gateVisuals) {
+            const isNext = v.id === c.nextCheckpoint;
+            const idle = v.isStartFinish ? 0xffd54f : 0x29b6f6;
+            v.beaconMat.color.setHex(isNext ? 0x00e676 : this.isNight ? idle : 0x78909c);
+            v.energyMat.color.setHex(isNext ? 0x00e676 : 0x90caf9);
+            v.energyMat.opacity = isNext ? pulse : this.isNight ? 0.1 : 0.05;
+            v.pillarGlowMat.color.setHex(isNext ? 0x00e676 : idle);
+            v.pillarGlowMat.opacity = isNext ? (this.isNight ? 1 : 0.65) : this.isNight ? 0.8 : 0.25;
+            v.gateLight.color.setHex(isNext ? 0x00e676 : idle);
+            v.gateLight.intensity = this.isNight ? (isNext ? 1.8 : 1.0) : 0;
+          }
+
+          this.updateLeaderboard();
+          this.updateMinimap();
+
+          this.trainCars.forEach((carriage, idx) => {
+            const a = this.trainAngle - idx * 0.085;
+            carriage.position.set(Math.cos(a) * this.trainRadius, 0, Math.sin(a) * this.trainRadius);
+            carriage.lookAt(Math.cos(a + 0.05) * this.trainRadius, 0, Math.sin(a + 0.05) * this.trainRadius);
+          });
+          for (const cl of this.clouds) {
+            cl.position.x += 0.03;
+            if (cl.position.x > 130) cl.position.x = -130;
+          }
+
+          if (this.boostPadTexture) this.boostPadTexture.offset.y = (this.boostPadTexture.offset.y - dt * 1.9) % 1;
+          for (const v of this.boostPadVisuals) {
+            const flash = nowPerf < v.flashUntil;
+            v.railMat.color.setHex(flash ? 0xffffff : this.isNight ? 0x18ffff : 0x00b0ff);
+            v.padMat.opacity = flash ? 1 : this.isNight ? 0.98 : 0.88;
+          }
+          this.updateSkidMarks(dt);
+          this.updateSmokeParticles(dt);
+          this.updateSparks(dt);
+
+          const myMesh = this.carMeshes.get("player");
+          if (myMesh) {
+            const camMode = CAMERA_MODES[this.cameraModeIndex] || CAMERA_MODES[0];
+            myMesh.userData.nameSprite.visible = camMode.id !== "close";
+
+            const targetFov = isBoosting ? camMode.boostFov : camMode.fov;
+            if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+              this.camera.fov += (targetFov - this.camera.fov) * 0.14;
+              this.camera.updateProjectionMatrix();
+            }
+
+            const tPos = isBoosting ? camMode.boostPos : camMode.pos;
+            myMesh.userData.cameraTarget.position.z += (tPos.z - myMesh.userData.cameraTarget.position.z) * 0.15;
+            myMesh.userData.cameraTarget.position.y += (tPos.y - myMesh.userData.cameraTarget.position.y) * 0.15;
+            myMesh.updateMatrixWorld(true);
+
+            if (this.isNight) {
+              const origin = new THREE.Vector3(0, 1.15, -2.05);
+              const target = new THREE.Vector3(0, 0.15, -22);
+              myMesh.localToWorld(origin);
+              myMesh.localToWorld(target);
+              this.playerHeadlight.position.copy(origin);
+              this.playerHeadlightTarget.position.copy(target);
+              this.playerHeadlight.intensity = 2.2;
+            } else {
+              this.playerHeadlight.intensity = 0;
+            }
+
+            const yaw = myMesh.rotation.y;
+            const desiredPos = new THREE.Vector3(
+              myMesh.position.x + Math.sin(yaw) * myMesh.userData.cameraTarget.position.z,
+              myMesh.position.y * 0.65 + myMesh.userData.cameraTarget.position.y,
+              myMesh.position.z + Math.cos(yaw) * myMesh.userData.cameraTarget.position.z
+            );
+            const desiredLook = new THREE.Vector3(
+              myMesh.position.x + Math.sin(yaw) * camMode.lookOffset.z,
+              myMesh.position.y + camMode.lookOffset.y,
+              myMesh.position.z + Math.cos(yaw) * camMode.lookOffset.z
+            );
+
+            if (!this.currentLookAt) {
+              this.camera.position.copy(desiredPos);
+              this.currentLookAt = desiredLook.clone();
+            } else {
+              this.camera.position.lerp(desiredPos, camMode.lerp);
+              this.currentLookAt.lerp(desiredLook, Math.min(1, camMode.lerp + 0.08));
+            }
+
+            let sx = 0;
+            let sy = 0;
+            if (isBoosting) {
+              const sc = camMode.id === "top" ? 0.5 : 1;
+              sx = (Math.random() - 0.5) * 0.14 * sc;
+              sy = (Math.random() - 0.5) * 0.1 * sc;
+              this.camera.position.x += sx;
+              this.camera.position.y += sy;
+            }
+            this.camera.lookAt(this.currentLookAt.x + sx * 0.5, this.currentLookAt.y + sy * 0.5, this.currentLookAt.z);
+          }
+
+          this.renderer.render(this.scene, this.camera);
+        }
+
+        handleResize() {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+          this.positionMinimap();
+        }
+      }
+
+      new OfflineRacingGame();
+    })();
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(err => {
+          console.warn("فشل تسجيل Service Worker:", err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
