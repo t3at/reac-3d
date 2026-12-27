@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تحويل icon.svg إلى PNG</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px;
+      background: #090f24; color: #eef3fa;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card {
+      width: min(94vw, 560px); background: #131c36;
+      border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px;
+      padding: 22px; display: flex; flex-direction: column; gap: 16px;
+      text-align: center;
+    }
+    h1 { margin: 0; font-size: 20px; color: #80d8ff; }
+    p { margin: 0; font-size: 13px; opacity: 0.85; }
+    .file-box {
+      padding: 12px; border: 1px dashed rgba(128, 216, 255, 0.45);
+      border-radius: 12px; background: rgba(255, 255, 255, 0.04);
+    }
+    .previews {
+      display: flex; justify-content: center; align-items: flex-end;
+      gap: 20px; flex-wrap: wrap;
+    }
+    .item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    canvas {
+      border-radius: 18px; background: #0b1226;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    #c192 { width: 96px; height: 96px; }
+    #c512 { width: 140px; height: 140px; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    button {
+      border: none; border-radius: 10px; padding: 10px 16px;
+      font-size: 14px; font-weight: 700; cursor: pointer; color: #fff;
+      background: #2196f3;
+    }
+    button.primary { background: linear-gradient(135deg, #00c853, #0091ea); width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>مولّد أيقونات PWA (192×192 و 512×512)</h1>
+    <p>الأيقونة الافتراضية محمّلة مسبقاً، أو اختر ملف <code>icon.svg</code> من جهازك:</p>
+
+    <div class="file-box">
+      <input id="svgFile" type="file" accept=".svg,image/svg+xml" />
+    </div>
+
+    <div class="previews">
+      <div class="item">
+        <canvas id="c192" width="192" height="192"></canvas>
+        <span>192 × 192</span>
+      </div>
+      <div class="item">
+        <canvas id="c512" width="512" height="512"></canvas>
+        <span>512 × 512</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="dl192" type="button">⬇ تحميل icon-192.png</button>
+      <button id="dl512" type="button">⬇ تحميل icon-512.png</button>
+      <button id="dlAll" class="primary" type="button">⬇ تحميل الصورتين معاً</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#090f24" />
+          <stop offset="100%" stop-color="#1a2a4f" />
+        </linearGradient>
+        <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ff6f00" />
+          <stop offset="100%" stop-color="#f50057" />
+        </linearGradient>
+      </defs>
+      <rect width="512" height="512" rx="108" fill="url(#bg)" />
+      <circle cx="256" cy="256" r="186" fill="none" stroke="#29b6f6" stroke-width="18" stroke-dasharray="36 22" opacity="0.55" />
+      <rect x="136" y="198" width="240" height="116" rx="34" fill="url(#accent)" />
+      <rect x="184" y="154" width="144" height="62" rx="22" fill="#e3f2fd" />
+      <circle cx="182" cy="318" r="34" fill="#111111" stroke="#cfd8dc" stroke-width="10" />
+      <circle cx="330" cy="318" r="34" fill="#111111" stroke="#cfd8dc" stroke-width="10" />
+      <rect x="358" y="222" width="24" height="22" rx="6" fill="#fff59d" />
+      <rect x="130" y="222" width="18" height="24" rx="5" fill="#ff1744" />
+    </svg>`;
+
+    const c192 = document.getElementById("c192");
+    const c512 = document.getElementById("c512");
+
+    function renderSvg(svgText) {
+      let safeSvg = svgText.trim();
+      if (!safeSvg.includes("xmlns=")) {
+        safeSvg = safeSvg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      const blob = new Blob([safeSvg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+
+      img.onload = () => {
+        [c192, c512].forEach(canvas => {
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        });
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    function downloadCanvas(canvas, filename) {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, "image/png");
+    }
+
+    document.getElementById("svgFile").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => renderSvg(reader.result);
+      reader.readAsText(file);
+    });
+
+    document.getElementById("dl192").addEventListener("click", () => downloadCanvas(c192, "icon-192.png"));
+    document.getElementById("dl512").addEventListener("click", () => downloadCanvas(c512, "icon-512.png"));
+    document.getElementById("dlAll").addEventListener("click", () => {
+      downloadCanvas(c192, "icon-192.png");
+      setTimeout(() => downloadCanvas(c512, "icon-512.png"), 300);
+    });
+
+    renderSvg(DEFAULT_SVG);
+  </script>
+</body>
+</html>
